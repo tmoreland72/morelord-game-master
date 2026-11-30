@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {criticalAttackTable,criticalResultCard,executeTrigger,initializeTriggers} from '../scripts/triggers.mjs';
 import {CRITICAL_TABLES} from '../scripts/trigger-catalog.mjs';
 
-test('critical rules choose native attack categories, preserve permissions/privacy, and resolve once',async()=>{
+test('critical rules choose native attack categories, preserve permissions/public visibility, and resolve once',async()=>{
   const flags={},item={id:'weapon'},actor={id:'actor',type:'npc',items:new Map([[item.id,item]]),testUserPermission:()=>false};
   const message={id:'attack',type:'attack',speaker:{actor:actor.id},author:{isGM:true},system:{item:{id:item.id}},
     rolls:[{isCritical:true,isFumble:false,data:{roll:{attack:{classification:'weapon',type:'melee'}}}}],
@@ -37,8 +37,8 @@ test('critical rules choose native attack categories, preserve permissions/priva
   message.author.isGM=false;assert.equal(await executeTrigger(trigger,message),false);message.author.isGM=true;
   assert.equal(await executeTrigger(trigger,message),true);assert.equal(await executeTrigger(trigger,message),false);
   assert.equal(posts.length,1);assert.ok(posts[0].uuid.endsWith(CRITICAL_TABLES['critical-hit'].ranged));
-  assert.equal(posts[0].options.messageData.blind,true);assert.deepEqual(posts[0].options.messageData.whisper,['gm','assistant']);
-  assert.equal(posts[0].options.messageOptions.messageMode,'blind');assert.equal(posts[0].options.messageData.flags['morelord-game-master'].triggerResult.sourceId,message.id);
+  assert.equal(posts[0].options.messageData.blind,false);assert.deepEqual(posts[0].options.messageData.whisper,[]);
+  assert.equal(posts[0].options.messageOptions.messageMode,'public');assert.equal(posts[0].options.messageData.flags['morelord-game-master'].triggerResult.sourceId,message.id);
   assert.deepEqual(flags,{triggerHandled:['critical-hit']});
 });
 

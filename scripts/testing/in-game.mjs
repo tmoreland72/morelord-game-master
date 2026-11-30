@@ -122,7 +122,7 @@ export const gameMasterChecks=[{
       assert(!await executeTrigger(trigger,weaponDamage),"The same attack cannot roll Sneak Attack twice.");
       const damage=game.messages.find(m=>m.getFlag(ID,'triggerResult')?.sourceId===source.id);
       assert(damage?.rolls[0].total>0 && damage.rolls[0].options.type==='piercing',"Sneak Attack uses native scaling and the weapon damage type.");
-      assert(damage.blind && damage.whisper.every(id=>game.users.get(id).isGM),"Triggered damage is GM-only.");
+      assert(!damage.blind && !damage.whisper.length,"Triggered damage is public.");
       const sorcerer=await Actor.create({name:'MLGM Sorcerer fixture',type:'character',ownership:{default:0,[core().users.list().find(u=>!u.isGM).id]:3},items:[
         {name:'Sorcerer',type:'class',system:{identifier:'sorcerer',levels:3}},
         {name:'Wild Magic',type:'subclass',system:{identifier:'wild-magic',classIdentifier:'sorcerer'}},
@@ -219,8 +219,8 @@ export const gameMasterChecks=[{
       second.click();
       await wait(()=>{const order=game.settings.get(ID,'macros');return order.indexOf(other.uuid)===order.indexOf(macro.uuid)-1;});
       assert(globalThis.mlgmMacroTestRuns===1,"Reordering a pin does not execute the macro.");
-      const pinned=document.querySelector(`[data-macro-uuid="${macro.uuid}"]`),box=pinned.getBoundingClientRect();
-      pinned.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,clientX:box.x+20,clientY:box.y+20}));
+      const pinned=document.querySelector(`[data-macro-uuid="${macro.uuid}"]`),pinnedBox=pinned.getBoundingClientRect();
+      pinned.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,clientX:pinnedBox.x+20,clientY:pinnedBox.y+20}));
       await wait(()=>document.querySelector('#context-menu .context-item'));
       const remove=[...document.querySelectorAll('#context-menu .context-item')].find(el=>el.textContent.includes('Remove'));
       assert(remove,"Native macro context menu offers Remove.");remove.click();

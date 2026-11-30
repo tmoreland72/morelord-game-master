@@ -30,7 +30,7 @@ export const criticalTriggersCheck={id:'game-master.critical-hit-and-fumble-tabl
       assert(results().length===1,'A critical attack must produce exactly one table card.');
       assert(criticalAttackTable(kind,source)?.endsWith('.'+table.id),'Native attack data selects the expected table.');
       const result=results()[0];
-      assert(result.blind && result.whisper.length && result.whisper.every(id=>game.users.get(id)?.isGM),'Table results stay GM/Assistant-only.');
+      assert(!result.blind && !result.whisper.length,'Table results are public even when the source attack is private.');
       assert(result.getFlag(ID,'triggerResult').kind===kind,'The opposite trigger must not run.');
       await waitForDiceAnimation(source);await waitForDiceAnimation(result);
       const html=await result.renderHTML();

@@ -1,5 +1,17 @@
 # Morelord Game Master Changelog
 
+## 0.5.4
+
+### Fixed
+
+- Automatic trigger rolls and results now appear publicly in chat, including Hunter's Mark, Sneak Attack, Wild Magic Surge, Volatile Magic, critical tables, Item Use tables, Lucky Finds, and Ammunition Recovery. Manual roll requests retain their Blind roll option.
+- Fixed Hunter's Mark and Sneak Attack damage failing to build with D&D5e 6.1.2.
+- Hunter's Mark uses the 2024 spell's native Force damage for qualifying attacks.
+
+### Compatibility
+
+- Refresh connected clients after updating. Existing chat messages keep their original visibility.
+
 ## 0.5.3
 
 ### Fixed

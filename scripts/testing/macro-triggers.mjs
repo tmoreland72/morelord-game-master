@@ -1,6 +1,7 @@
 import {assert} from '../../../morelord-core/scripts/testing/in-game.js';
 import {initializeTriggerMacros} from '../trigger-macros.mjs';
 import {rollRequest} from '../requests.mjs';
+import {SURGE_TABLES,triggerMacroUuid} from '../trigger-catalog.mjs';
 const ID='morelord-game-master';
 const wait=async (read,description="macro trigger workflow")=>{const until=Date.now()+20000;while(Date.now()<until){const result=read();if(result)return result;await new Promise(r=>setTimeout(r,30));}throw Error('Timed out waiting for '+description);};
 
@@ -10,12 +11,12 @@ export const macroTriggerCheck={id:'game-master.compiled-macro-lifecycle-and-ind
   const fixtures=[], messagesBefore=new Set(game.messages.map(m=>m.id));
   let actor, source;
   try {
-    const tableData=await foundry.utils.fetchJsonWithTimeout(`modules/${ID}/pack-source/roll-tables/JtRByu566t45mzkG.json`);
+    const tableData=(await fromUuid(SURGE_TABLES.volatile)).toObject();
     delete tableData._id;tableData.name='Macro regression table';
     const table=await RollTable.create(tableData);fixtures.push(table);
     const rules=[];
     for(const kind of ['sorcerer','volatile']) {
-      const data=await foundry.utils.fetchJsonWithTimeout(`modules/${ID}/pack-source/macros/${kind}.json`);
+      const data=(await fromUuid(triggerMacroUuid(kind))).toObject();
       delete data._id;data.name=`Macro regression ${kind}`;
       const macro=await Macro.create(data);fixtures.push(macro);
       rules.push({id:`macro-test-${kind}`,name:data.name,kind,enabled:true,macroUuid:macro.uuid,tableUuid:table.uuid,createdBy:game.user.id});
@@ -40,12 +41,13 @@ export const macroTriggerCheck={id:'game-master.compiled-macro-lifecycle-and-ind
     const volatileRequest=requests().find(m=>m.getFlag(ID,'request').surgeName==='Volatile Magic');
     const volatileResult=game.messages.find(m=>m.getFlag(ID,'result')?.requestId===volatileRequest.id);
     await wait(()=>requests().every(request=>game.messages.find(m=>m.getFlag(ID,'result')?.requestId===request.id)?.getFlag(ID,'surge')?.resolved),'both surge outcomes after dice animation');
+    assert(requests().every(request=>{const result=game.messages.find(m=>m.getFlag(ID,'result')?.requestId===request.id);return result && !result.blind && !result.whisper.length;}),'Surge check rolls must be public.');
     assert(volatileResult.rolls[0].formula==='1d4','Volatile Magic must roll a d4.');
     assert(volatileResult.getFlag(ID,'surge').triggered===(volatileResult.rolls[0].total===1),'Volatile Magic only triggers on one.');
     assert(actor.getFlag(ID,'surges.macro-test-volatile').threshold===20,'Volatile Magic must not change an old progression counter.');
     await wait(()=>actor.getFlag(ID,'surges.macro-test-sorcerer')?.threshold===1,'Wild Magic counter reset');
     const results=game.messages.filter(m=>m.getFlag(ID,'surgeTable') && !messagesBefore.has(m.id));
-    assert(results.length===(volatileResult.rolls[0].total===1?2:1) && results.every(m=>m.blind&&m.whisper.length),'Table results must match each check and remain private.');
+    assert(results.length===(volatileResult.rolls[0].total===1?2:1) && results.every(m=>!m.blind&&!m.whisper.length),'Table results must match each check and remain public.');
     await spell.update({'system.sourceItem':'race:aasimar'});
     const racial=await ChatMessage.create({speaker:ChatMessage.getSpeaker({actor}),content:'Volatile non-class spell regression',whisper:[game.user.id],flags:{[ID]:{triggerUse:{actorId:actor.id,itemId:spell.id,activityType:'utility',completed:true}}}});
     await wait(()=>game.messages.some(m=>m.getFlag(ID,'request')?.sourceId===racial.id),'racial-spell Volatile Magic request');await runtime.idle();

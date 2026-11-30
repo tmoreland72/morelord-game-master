@@ -77,7 +77,7 @@ export async function recoverCombatAmmo(combat) {
     const content=typeof itemCard==='function'
       ? itemCard({title:'Ammunition recovered',sections:[...recovered.values()],footer:'Morelord Game Master'})
       : `<section class="ml-chat-card"><h3>Ammunition recovered</h3>${lines.join('')}</section>`;
-    if (lines.length) await ChatMessage.create({content,whisper:core().users.list().filter(u=>u.isGM).map(u=>u.id),flags:{[ID]:{ammoRecovery:combat.id}}},{messageMode:'gm'});
+    if (lines.length) await ChatMessage.create({content,blind:false,whisper:[],flags:{[ID]:{ammoRecovery:combat.id}}},{messageMode:'public'});
     return lines.length>0;
   });
 }

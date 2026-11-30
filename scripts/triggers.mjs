@@ -101,7 +101,7 @@ export function huntersMarkHit(message,actor,item) {
   if (!roll || roll.isFumble) return null;
   const critical=Boolean(roll.isCritical || roll.dice?.some(d=>d.faces===20 && d.results.some(r=>r.active!==false && !r.discarded && r.result===20)));
   for (const mark of actor.concentration?.items ?? []) {
-    if (mark.system.identifier !== 'hunters-mark' || (mark.system.source?.rules==='2014' && item.type!=='weapon')) continue;
+    if (mark.system.identifier !== 'hunters-mark') continue;
     for (const target of message.system.targets ?? []) {
       if (!critical && (target.ac==null || roll.total<target.ac)) continue;
       const defender=fromUuidSync(target.token)?.actor;
@@ -172,7 +172,7 @@ export async function executeTrigger(trigger,event) {
   const turnKey=game.combat?.started ? `${game.combat.id}:${game.combat.round}:${game.combat.turn}` : message.id;
   if (trigger.kind==='sneak' && game.messages.some(m=>(m.getFlag(ID,'triggerResult')?.kind==='sneak' || m.getFlag(ID,'triggerResult')?.triggerId===trigger.id) && m.speaker?.actor===actor.id && m.getFlag(ID,'triggerResult')?.turnKey===turnKey)) return false;
   const flags={[ID]:{triggerResult:{triggerId:trigger.id,kind:trigger.kind,actorId:actor.id,sourceId:message.id,turnKey}}};
-  const privateData={blind:true,whisper:game.users.filter(u=>u.isGM).map(u=>u.id),speaker:ChatMessage.getSpeaker({actor}),flags};
+  const publicData={blind:false,whisper:[],speaker:ChatMessage.getSpeaker({actor}),flags};
   if (['sorcerer','volatile'].includes(trigger.kind)) {
     const table = await triggerTable(trigger);
     if (!table) throw new Error('Import the configured Wild Magic table into this world first.');
@@ -183,12 +183,12 @@ export async function executeTrigger(trigger,event) {
     const feature=markHit?.feature ?? actor.items.find(i=>i.type==='feat' && i.system.identifier==='sneak-attack'), activity=feature?.system.activities.find(a=>a.type==='damage');
     if (!activity) throw new Error(`${label} damage activity is missing.`);
     const config=activity.getDamageConfig({isCritical:markHit?.critical ?? Boolean(message.rolls[0].isCritical)});
-    const damageType=(!markHit || feature.system.source?.rules==='2014') ? Array.from(item.system.damage?.base?.types ?? [])[0] : null;
+    const damageType=!markHit ? Array.from(item.system.damage?.base?.types ?? [])[0] : null;
     for (const roll of config.rolls) if (damageType) {roll.options.type=damageType;roll.data.roll.damage.type=damageType;}
     config.subject=activity;config.hookNames=['damage'];
-    const rolls=await CONFIG.Dice.DamageRoll.build(config,{configure:false},{create:false});
+    const rolls=await CONFIG.Dice.DamageRoll.build(config,{configure:false},{create:false,data:{}});
     if (!rolls?.length) return false;
-    await ChatMessage.create({...privateData,type:'damage',system:{...activity.messageSources,targets:[target],origin:message.id},flavor:e(`${actor.name} · ${label}`),rolls},{messageMode:'blind'});
+    await ChatMessage.create({...publicData,type:'damage',system:{...activity.messageSources,targets:[target],origin:message.id},flavor:e(`${actor.name} · ${label}`),rolls},{messageMode:'public'});
   } else {
     const table=criticalTable ? await fromUuid(criticalTable) : await triggerTable(trigger);
     if (!table) throw new Error('Trigger roll table is missing.');
@@ -196,10 +196,10 @@ export async function executeTrigger(trigger,event) {
       const attackRoll=message.rolls.find(roll=>trigger.kind==='critical-hit'?roll.isCritical&&!roll.isFumble:roll.isFumble);
       flags[ID].criticalCard={attackType:Object.keys(CRITICAL_TABLES[trigger.kind]).find(type=>CRITICAL_TABLES[trigger.kind][type]===table.id),
         itemName:item.name,attackDie:attackRoll?.d20?.total,actor:{actorUuid:actor.uuid,name:actor.name,img:actor.img}};
-      privateData.flavor=e(`${actor.name} · ${trigger.kind==='critical-hit'?'Critical Hit':'Critical Fumble'}`);
+      publicData.flavor=e(`${actor.name} · ${trigger.kind==='critical-hit'?'Critical Hit':'Critical Fumble'}`);
     }
     const {roll,results}=await table.roll();
-    await table.toMessage(results,{roll,messageData:privateData,messageOptions:{messageMode:'blind'}});
+    await table.toMessage(results,{roll,messageData:publicData,messageOptions:{messageMode:'public'}});
   }
   await message.setFlag(ID,'triggerHandled',[...(message.getFlag(ID,'triggerHandled') ?? []),trigger.id]);
   return true;
@@ -215,7 +215,7 @@ export async function executeLuckyFindTrigger(combat) {
   completedLuckyFinds.add(combat.id);
   try {
     const {roll, results} = await table.roll();
-    await table.toMessage(results, {roll, messageData: {whisper: core().users.list().filter(u => u.isGM).map(u => u.id), flags: {[ID]: {triggerResult: {kind: 'lucky-find', combatId: combat.id}}}}, messageOptions: {messageMode: 'gm'}});
+    await table.toMessage(results, {roll, messageData: {blind:false, whisper: [], flags: {[ID]: {triggerResult: {kind: 'lucky-find', combatId: combat.id}}}}, messageOptions: {messageMode: 'public'}});
     return true;
   } catch (error) { completedLuckyFinds.delete(combat.id); throw error; }
 }

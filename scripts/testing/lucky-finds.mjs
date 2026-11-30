@@ -13,7 +13,9 @@ export const luckyFindChecks=[{id:'morelord-game-master.combat-end-lucky-find',a
     const end=Date.now()+15000;
     const resultVisible=()=>game.messages.some(m=>m.getFlag(ID,'triggerResult')?.combatId===combat.id);
     while(!resultVisible() && Date.now()<end) await new Promise(resolve=>setTimeout(resolve,100));
-    assert(resultVisible(),'Ending a started combat produces a private Lucky Finds result.');
+    assert(resultVisible(),'Ending a started combat produces a public Lucky Finds result.');
+    const result=game.messages.find(m=>m.getFlag(ID,'triggerResult')?.combatId===combat.id);
+    assert(!result.blind && !result.whisper.length,'Lucky Finds results must be public.');
     assert(!await executeLuckyFindTrigger(combat),'The combat cannot resolve twice.');
   } finally {
     await game.settings.set(ID,'board',board);
