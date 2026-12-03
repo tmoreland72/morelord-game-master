@@ -35,6 +35,8 @@ export async function verifyRollPresets({onRendered=async()=>{}}={}) {
     await wait(()=>document.querySelector(`[data-preset-id="${preset.id}"]`),'preset row');
     const section=document.querySelector('[data-ml-game-master-roll-presets]');
     assert(section.previousElementSibling.classList.contains('gm-builder-card'),'Presets appear immediately below the builder.');
+    const card=section.querySelector('[data-preset-id]');
+    assert(card.matches('article.ml-card')&&getComputedStyle(card.parentElement).display==='grid','Saved presets use Core cards in a responsive grid.');
     click('#mlgm-tab-bulk');click('#mlgm-tab-rolls');
     click(`[data-action="roll-check-preset"][data-id="${preset.id}"]`);
     await wait(()=>game.messages.some(message=>message.getFlag(ID,'request')?.actorIds?.includes(actor.id)),'saved request');
@@ -47,7 +49,12 @@ export async function verifyRollPresets({onRendered=async()=>{}}={}) {
     await wait(()=>Object.values(message.apps??{}).some(app=>app.element?.isConnected),'existing chat popout');
     assert(game.messages.filter(m=>m.getFlag(ID,'request')?.actorIds?.includes(actor.id)).length===1,'Open Chat Request creates no new request.');
     for(const app of Object.values(message.apps??{}))await app.close();
-    await onRendered('saved-presets-pending');
+    const currentBoard=structuredClone(game.settings.get(ID,'board'));
+    await game.settings.set(ID,'board',{...currentBoard,saved:[...currentBoard.saved,...['Travel Perception','Fear Save','A longer saved preset name that wraps inside its compact card'].map((name,index)=>({...preset,id:preset.id+'-layout-'+index,name}))]});
+    await wait(()=>document.querySelectorAll('[data-preset-id]').length===4,'responsive preset cards');
+    await onRendered('saved-preset-cards-pending');
+    await game.settings.set(ID,'board',currentBoard);
+    await wait(()=>document.querySelectorAll('[data-preset-id]').length===1,'restore fixture preset');
     const encounter=await createRequest({kind:'encounter',die:6,actorIds:[actor.id],blind:true});
     await wait(()=>document.querySelector(`[data-action="roll-pending-request"][data-id="${encounter.id}"]`),'pending roll');
     click(`[data-action="roll-pending-request"][data-id="${encounter.id}"]`);

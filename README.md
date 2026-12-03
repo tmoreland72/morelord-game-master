@@ -255,6 +255,6 @@ Releases run through `.github/workflows/release.yml` on `main`. After successful
 
 ### Saved presets and pending requests (next update)
 
-The check builder can save a named preset in the existing world-scoped board saved list (`type: check`). The saved fields keep dynamic party/token scope instead of a snapshot of actors. Saved Roll Requests appears only when entries exist, immediately after the builder. Pending Requests is derived from existing chat documents and reuses the original Core chat controls via a native chat popout. Results stay in chat. No Core API or dependency changes are required. Website guide changes are prepared in `docs/README.md`; publication awaits explicit approval to run GitHub Actions.
+The check builder can save a named preset in the existing world-scoped board saved list (`type: check`). The saved fields keep dynamic party/token scope instead of a snapshot of actors. Saved Roll Requests appears only when entries exist, immediately after the builder, as compact Core cards that reflow with the tray width. Pending Requests is derived from existing chat documents and reuses the original Core chat controls via a native chat popout. Results stay in chat. No Core API or dependency changes are required. Website guide changes are prepared in `docs/README.md`; publication awaits explicit approval to run GitHub Actions.
 
 Repeatable Dev1 coverage: `scripts/testing/roll-presets.mjs`, with evidence under `tests/in-game-reports/2026-12-03-roll-presets-pending.json`. See `tests/ROLL-PRESETS-REGRESSION.md`.

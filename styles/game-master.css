@@ -133,3 +133,6 @@ body.mlgm-open #hotbar { display:none!important; }
 #tooltip.mlgm-cheat-tip table { width:100%; margin-top:0.35rem; border-collapse:collapse; font-size:var(--ml-font-size-xs, 0.75rem); }
 #tooltip.mlgm-cheat-tip caption { caption-side:bottom; margin-top:0.2rem; color:var(--ml-color-muted); text-align:left; }
 #tooltip.mlgm-cheat-tip th, #tooltip.mlgm-cheat-tip td { border:1px solid currentColor; padding:0.1rem 0.3rem; text-align:left; vertical-align:top; }
+
+/* Keep saved roll presets compact as the tray gains or loses columns. */
+#mlgm .ml-game-master-preset-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,12rem),1fr)); align-items:start; }

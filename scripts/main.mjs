@@ -324,7 +324,7 @@ function checkBuilder() {
 function rollPresets() {
   const presets = (state.saved ?? []).filter(entry => entry.type === "check");
   if (!presets.length) return "";
-  return `<section class="ml-card ml-stack" data-ml-game-master-roll-presets><h3>Saved Roll Requests</h3>${presets.map(preset => `<div class="ml-item-row" data-preset-id="${e(preset.id)}"><div class="ml-stack"><strong>${e(preset.name)}</strong></div>${requestButton("roll-check-preset", preset.id, `Roll ${preset.name}`)}${deleteButton("delete-check-preset", preset.id, preset.name)}</div>`).join("")}</section>`;
+  return `<section class="ml-card ml-stack" data-ml-game-master-roll-presets><h3>Saved Roll Requests</h3><div class="ml-grid ml-game-master-preset-grid">${presets.map(preset => `<article class="ml-card ml-stack" data-preset-id="${e(preset.id)}"><strong class="ml-card__body">${e(preset.name)}</strong><div class="ml-actions ml-card__footer">${requestButton("roll-check-preset", preset.id, `Roll ${preset.name}`)}${deleteButton("delete-check-preset", preset.id, preset.name)}</div></article>`).join("")}</div></section>`;
 }
 function pendingRequests() {
   const pending = pendingRollRequests(game.messages, {getRequest: validRequest, isComplete});
@@ -1192,6 +1192,7 @@ Hooks.on("updateSetting", setting => {
   if (setting.key === `${ID}.board`) {
     state = foundry.utils.deepClone(get("board"));
     if (localBoardWrite || trayPointer || JSON.stringify(state) === ownBoardJSON) return;
+    ownBoardJSON = "";
     if (open && ["rolls", "sound", "triggers", "party", "settings", "macros", "bulk"].includes(tab)) render();
   }
   if (SPECIALTIES.some(specialty => setting.key === `${ID}.${specialty.setting}`)) refreshTray(["rolls", "settings"]);
