@@ -1,7 +1,7 @@
 {
   "suite": "morelord-core-smoke",
   "schemaVersion": 1,
-  "startedAt": "2026-12-03T23:39:56.059Z",
+  "startedAt": "2026-12-03T23:44:43.326Z",
   "environment": {
     "foundry": "14.371",
     "system": {
@@ -260,12 +260,12 @@
     {
       "id": "core.ignored-users-window",
       "status": "pass",
-      "durationMs": 15700
+      "durationMs": 15849
     },
     {
       "id": "game-master.roll-presets-pending",
       "status": "pass",
-      "durationMs": 7510
+      "durationMs": 7379
     }
   ],
   "summary": {

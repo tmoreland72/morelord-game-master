@@ -37,6 +37,8 @@ export async function verifyRollPresets({onRendered=async()=>{}}={}) {
     assert(section.previousElementSibling.classList.contains('gm-builder-card'),'Presets appear immediately below the builder.');
     const card=section.querySelector('[data-preset-id]');
     assert(card.matches('article.ml-card')&&getComputedStyle(card.parentElement).display==='grid','Saved presets use Core cards in a responsive grid.');
+    const summary=card.querySelector('[data-ml-game-master-preset-summary]')?.textContent;
+    assert(summary?.includes('Perception skill check')&&summary.includes('DC 12')&&summary.includes('One character: '+name)&&summary.includes('Blind roll'),'Card helper text describes its saved check, DC, character, and visibility.');
     click('#mlgm-tab-bulk');click('#mlgm-tab-rolls');
     click(`[data-action="roll-check-preset"][data-id="${preset.id}"]`);
     await wait(()=>game.messages.some(message=>message.getFlag(ID,'request')?.actorIds?.includes(actor.id)),'saved request');

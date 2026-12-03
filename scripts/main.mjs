@@ -21,7 +21,7 @@ import {RUN_ON_LOAD_COPY, RUN_ON_LOAD_FOR_EVERYONE, RUN_ON_LOAD_FOR_ME, macroCon
 import {openDialog, percentIssue} from './dialog.mjs';
 import {installTrayStack} from './tray-stack.mjs';
 import {bindVisibleSortables} from './tray-sort.mjs';
-import {saveRollPreset} from './roll-presets.mjs';
+import {saveRollPreset, rollPresetSummary} from './roll-presets.mjs';
 import {pendingRollRequests} from './pending-requests.mjs';
 
 const tabs = { rolls: "Roll Requests", bulk: "Bulk Actions", macros: "Macros", sound: "Sound", triggers: "Triggers", cheat: "Cheat Sheet", settings: "GM Settings", party: "Player Settings" };
@@ -324,7 +324,14 @@ function checkBuilder() {
 function rollPresets() {
   const presets = (state.saved ?? []).filter(entry => entry.type === "check");
   if (!presets.length) return "";
-  return `<section class="ml-card ml-stack" data-ml-game-master-roll-presets><h3>Saved Roll Requests</h3><div class="ml-grid ml-game-master-preset-grid">${presets.map(preset => `<article class="ml-card ml-stack" data-preset-id="${e(preset.id)}"><strong class="ml-card__body">${e(preset.name)}</strong><div class="ml-actions ml-card__footer">${requestButton("roll-check-preset", preset.id, `Roll ${preset.name}`)}${deleteButton("delete-check-preset", preset.id, preset.name)}</div></article>`).join("")}</div></section>`;
+  return `<section class="ml-card ml-stack" data-ml-game-master-roll-presets><h3>Saved Roll Requests</h3><div class="ml-grid ml-game-master-preset-grid">${presets.map(preset => `<article class="ml-card ml-stack" data-preset-id="${e(preset.id)}"><strong class="ml-card__body">${e(preset.name)}</strong>${presetSummary(preset.config)}<div class="ml-actions ml-card__footer">${requestButton("roll-check-preset", preset.id, `Roll ${preset.name}`)}${deleteButton("delete-check-preset", preset.id, preset.name)}</div></article>`).join("")}</div></section>`;
+}
+function presetSummary(config) {
+  const checkLabel = checkChoices(config.checkType, catalogs()).find(choice => choice.id === config.checkId)?.label;
+  return `<small class="ml-stack" data-gap="1" data-ml-game-master-preset-summary>${rollPresetSummary(config, {
+    checkLabel: checkLabel ? game.i18n.localize(checkLabel) : config.checkId,
+    actorName: game.actors.get(config.actorId)?.name
+  }).map(line => `<span>${e(line)}</span>`).join("")}</small>`;
 }
 function pendingRequests() {
   const pending = pendingRollRequests(game.messages, {getRequest: validRequest, isComplete});
