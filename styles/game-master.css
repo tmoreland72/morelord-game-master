@@ -136,3 +136,5 @@ body.mlgm-open #hotbar { display:none!important; }
 
 /* Keep saved roll presets compact as the tray gains or loses columns. */
 #mlgm .ml-game-master-preset-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,12rem),1fr)); align-items:start; }
+
+#mlgm .ml-game-master-preset-heading { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:var(--ml-space-2); }

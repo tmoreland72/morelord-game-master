@@ -4,3 +4,5 @@
 - Add a live Pending Requests panel that reopens existing chat cards and reuses their GM roll controls without exposing results in the tray.
 
 - Show saved check, DC, recipients, and roll visibility as helper text on each preset card.
+
+- Move preset visibility to a top-right eye/eye-slash indicator with tooltip and accessible label.

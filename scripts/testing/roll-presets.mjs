@@ -38,7 +38,8 @@ export async function verifyRollPresets({onRendered=async()=>{}}={}) {
     const card=section.querySelector('[data-preset-id]');
     assert(card.matches('article.ml-card')&&getComputedStyle(card.parentElement).display==='grid','Saved presets use Core cards in a responsive grid.');
     const summary=card.querySelector('[data-ml-game-master-preset-summary]')?.textContent;
-    assert(summary?.includes('Perception skill check')&&summary.includes('DC 12')&&summary.includes('One character: '+name)&&summary.includes('Blind roll'),'Card helper text describes its saved check, DC, character, and visibility.');
+    assert(summary?.includes('Perception skill check')&&summary.includes('DC 12')&&summary.includes('One character: '+name)&&!summary.includes('Blind roll'),'Card helper text describes its saved check, DC, and character without repeating visibility.');
+    assert(card.querySelector('header [role="img"]')?.getAttribute('aria-label')==='Blind roll'&&card.querySelector('header .fa-eye-slash'),'Blind visibility is a labeled top-right icon.');
     click('#mlgm-tab-bulk');click('#mlgm-tab-rolls');
     click(`[data-action="roll-check-preset"][data-id="${preset.id}"]`);
     await wait(()=>game.messages.some(message=>message.getFlag(ID,'request')?.actorIds?.includes(actor.id)),'saved request');
@@ -52,8 +53,9 @@ export async function verifyRollPresets({onRendered=async()=>{}}={}) {
     assert(game.messages.filter(m=>m.getFlag(ID,'request')?.actorIds?.includes(actor.id)).length===1,'Open Chat Request creates no new request.');
     for(const app of Object.values(message.apps??{}))await app.close();
     const currentBoard=structuredClone(game.settings.get(ID,'board'));
-    await game.settings.set(ID,'board',{...currentBoard,saved:[...currentBoard.saved,...['Travel Perception','Fear Save','A longer saved preset name that wraps inside its compact card'].map((name,index)=>({...preset,id:preset.id+'-layout-'+index,name}))]});
+    await game.settings.set(ID,'board',{...currentBoard,saved:[...currentBoard.saved,...['Travel Perception','Fear Save','A longer saved preset name that wraps inside its compact card'].map((name,index)=>({...preset,id:preset.id+'-layout-'+index,name,config:{...preset.config,blind:index%2!==0}}))]});
     await wait(()=>document.querySelectorAll('[data-preset-id]').length===4,'responsive preset cards');
+    assert(document.querySelector('[data-preset-id] ~ [data-preset-id] header [aria-label="Public roll"] .fa-eye'),'Public visibility uses an open-eye icon.');
     await onRendered('saved-preset-cards-pending');
     await game.settings.set(ID,'board',currentBoard);
     await wait(()=>document.querySelectorAll('[data-preset-id]').length===1,'restore fixture preset');

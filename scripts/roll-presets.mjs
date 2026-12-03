@@ -3,7 +3,7 @@ export function rollPresetSummary(config, {checkLabel, actorName} = {}) {
   const who = config.scope === "player" ? `One character: ${actorName || "missing character"}`
     : config.scope === "tokens" ? "Selected tokens" : "Party";
   return [`${checkLabel || config.checkId} ${type} · ${config.dc == null ? "No DC" : `DC ${config.dc}`}`,
-    who, config.blind === true ? "Blind roll" : "Public roll"];
+    who];
 }
 
 export function saveRollPreset(saved, {name, config, id}) {
