@@ -1,5 +1,14 @@
 # Morelord Game Master Changelog
 
+## 0.5.5
+
+### Improvements
+
+- Use Core shared styling and improve specialty-card layout in narrow tray windows.
+- Preserve verified macro and roll-table compendium contents.
+- Remove the obsolete standalone website publisher and validate packaging exclusions.
+- Add a repeatable Foraging terrain regression with Journeys integration.
+
 ## 0.5.4
 
 ### Fixed
