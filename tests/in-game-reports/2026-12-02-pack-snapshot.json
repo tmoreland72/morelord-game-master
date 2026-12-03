@@ -1,0 +1,36 @@
+{
+  "world": "dev1",
+  "results": [
+    {
+      "pack": "macros",
+      "documents": 11,
+      "ids": [
+        "AmmoRecovery0001",
+        "CriticalFumble01",
+        "CriticalHit00001",
+        "HuntersMark00001",
+        "ItemUseTable0001",
+        "LuckyFinds000001",
+        "RollOfFate000001",
+        "SneakAttack00001",
+        "VolatileMagic001",
+        "WildMagicSurge01",
+        "WorldClock000001"
+      ]
+    },
+    {
+      "pack": "roll-tables",
+      "documents": 8,
+      "ids": [
+        "4zAhdcHX6HzdoXtT",
+        "5hG6GtUrvbMLDRUC",
+        "6h8fBCDiPGXNSKwS",
+        "Cgiccgaz84ZJzWt0",
+        "JtRByu566t45mzkG",
+        "aDMFCKJcdKaJjTc6",
+        "m6yM1hyKtwjVf2Te",
+        "uwz0wHvB633FWZGo"
+      ]
+    }
+  ]
+}
