@@ -1,0 +1,43 @@
+{
+  "module": "morelord-game-master",
+  "version": "0.5.4",
+  "releaseWorkflow": {
+    "id": 46540007720,
+    "url": "https://github.com/tmoreland72/morelord-game-master/actions/runs/46540007720",
+    "conclusion": "success"
+  },
+  "releaseUrl": "https://github.com/tmoreland72/morelord-game-master/releases/tag/v0.5.4",
+  "foundryListing": "https://foundryvtt.com/packages/morelord-game-master",
+  "foundryVerified": "14.371",
+  "systemVerified": "6.1.2",
+  "archiveSHA256": "24673c0d8345db19f4dfb2379a959b2f12280dc49558d01c58b1816fd69d02e8",
+  "archiveFiles": 75,
+  "unitTests": {
+    "pass": 167,
+    "fail": 0
+  },
+  "manifestRoutesVerified": [
+    "main",
+    "master"
+  ],
+  "foundryListingVerified": true,
+  "websiteFeedVerified": true,
+  "documentation": {
+    "workflowId": 46540210942,
+    "status": "success",
+    "url": "https://morelordgaming.com/docs/morelord-game-master",
+    "liveChecks": {
+      "httpStatus": 200,
+      "version": true,
+      "publicTriggers": true,
+      "privateSourceBehavior": true,
+      "manualBlindOption": true,
+      "refreshAdvice": true
+    }
+  },
+  "limits": [
+    "Ammunition Recovery live coordinator check requires Gamemaster; offline public-summary test passed.",
+    "Separate player-client verification was not performed."
+  ],
+  "sharedAssets": "Existing Core routing, chat components, and shared in-game runner reused; no Core production API changed."
+}

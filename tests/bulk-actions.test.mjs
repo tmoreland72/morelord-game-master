@@ -117,8 +117,8 @@ describe('bulk actions', {concurrency: 1}, () => {
     assert.match(css, /#mlgm \.gm-bulk \.gm-specialty-row \{[^}]*flex-wrap:wrap/);
     assert.match(css, /#mlgm \.gm-bulk \.gm-specialty-title \{ white-space:nowrap; \}/);
     assert.match(css, /align-items:stretch/);
-    assert.match(css, /#mlgm \.gm-bulk > \.ml-card \{[^}]*grid-column:span 2/);
-    assert.match(css, /#mlgm \.gm-bulk > \.ml-card \{[^}]*align-self:stretch/);
+    assert.match(css, /#mlgm \.gm-bulk > \[data-mlgm-bulk\] \{[^}]*grid-column:span 2/);
+    assert.match(css, /#mlgm \.gm-bulk > \[data-mlgm-bulk\] \{[^}]*align-self:stretch/);
     assert.match(css, /#mlgm \.gm-bulk > \[data-mlgm-bulk="coins"\] \{ grid-column:span 4; \}/);
     assert.match(css, /#mlgm \.gm-bulk > \[data-mlgm-bulk="xp"\] \{ grid-column:span 2; \}/);
     assert.doesNotMatch(css, /\[data-mlgm-bulk="coins"\] \{ grid-column:1 \/ -1/);

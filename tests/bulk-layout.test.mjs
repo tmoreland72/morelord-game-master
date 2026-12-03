@@ -99,12 +99,9 @@ test('Undo Last Action is one right-aligned button and its enabled state updates
 });
 
 test('a label help icon stays on the text line and the select fills the field', () => {
-  const help = css.slice(css.indexOf('#mlgm .gm-label-help > .ml-help-button'));
-  assert.match(help, /\{[^}]*flex:0 0 auto/);
-  assert.match(help, /\{[^}]*height:1em/);
-  assert.match(help, /\{[^}]*min-height:0/);
-  assert.match(help, /\{[^}]*max-height:1em/);
-  assert.match(help, /\{[^}]*width:1em/);
+  assert.doesNotMatch(css, /#mlgm \.gm-label-help > \.ml-help-button/);
+  const shared = readFileSync(new URL('../../morelord-core/styles/morelord-components.css', import.meta.url), 'utf8');
+  assert.match(shared, /\.ml-icon-button\.ml-help-button \{[^}]*height: 1em/);
   const selects = css.slice(css.indexOf('#mlgm .gm-bulk .gm-specialty-field > select'));
   assert.match(selects, /\{[^}]*align-self:stretch/);
   assert.match(selects, /\{[^}]*width:100%/);
