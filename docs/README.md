@@ -64,3 +64,18 @@ Open **Configure Settings → Morelord Game Master → Configure** as a GM. **Am
 
 
 The Roll Requests specialty cards use fewer columns in a narrow tray so their fields and roll buttons stay inside each card. The tray body scrolls when the single-column layout is taller than the window.
+
+
+## Saved Roll Requests and Pending Requests (next update)
+
+These additions are in development after version 0.5.5.
+
+In **Roll Requests**, configure **Type**, **Skill** or **Ability**, **DC**, **Who rolls**, **Character** when shown, and **Blind roll**, then click the disk button **Save roll request preset**. The **Save Roll Request Preset** dialog asks for **Name**: enter a name of 1 to 100 characters after trimming leading and trailing whitespace and click **Save**. Closing cancels. Saving sends no roll request. Reusing an existing name updates that preset without changing its ID.
+
+After the first save, **Saved Roll Requests** appears immediately below the check builder. Every row shows the name, a dice button **Roll [name]**, and **Delete [name]**. Roll sends a fresh chat request using the saved fields. **Party** and **Selected tokens** resolve the currently eligible party or currently selected party tokens each time; **One character** retains its chosen character. If that character is missing, choose it again in the builder and save under the same name. The preset preserves a blank DC or a whole-number DC of 0 or more and its Blind roll choice. Presets are shared by GMs in this world, persist across reloads, and do not include results. Delete removes only the preset; already-sent requests remain available.
+
+**Pending Requests** appears below saved presets, or below the builder when there are none. It lists existing Game Master chat requests with outstanding characters, newest first. Each request shows its name and how many characters still owe a roll. **Open Chat Request** opens that original chat card without sending another request. Each character's dice button **Roll for [character]** opens the same card and starts its existing Roll workflow, including when the player's account is offline. A request that needs a choice, such as Delerium Search, opens its existing choice control for the GM to select before rolling. A missing character has a disabled control explaining that the actor no longer exists.
+
+The panel updates when a request or result chat message is created, updated, or deleted. Completed characters disappear from its list, and a completed request disappears entirely. Completion remains on the original chat documents; the panel keeps no second request queue. It never shows roll totals, pass/fail, or summaries: these stay in chat and retain the request's public or blind visibility. Core's existing roll permissions and duplicate-resolution safeguards apply. **No pending requests.** appears when none remain. Clearing chat also removes the panel's underlying requests; saving a preset does not preserve chat history.
+
+For example, save a DC 14 Wisdom saving throw for **Party** as **Fear Save**. Clicking **Roll Fear Save** sends that request to the current party. Pending Requests lists only party members still to roll, and a GM can use their Roll button for an absent player without changing the preset.

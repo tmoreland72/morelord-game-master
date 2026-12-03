@@ -5,7 +5,7 @@ import {initializeGlobalTriggers,saveGlobalTriggers} from "./global-triggers.mjs
 import {clockInterval,initializeDeferredClockSettlement} from "./world-clock.mjs";
 import {initializeTriggers,installTrigger,luckyFindWorldTable} from "./triggers.mjs";
 import { ID, escapeHTML as e } from "./core.mjs";
-import { core, recipient, initializeRequests, registerRequestRenderers, createRequest, foragingTerrains } from "./requests.mjs";
+import { core, recipient, initializeRequests, registerRequestRenderers, createRequest, foragingTerrains, validRequest, isComplete, requestTitle } from "./requests.mjs";
 import { CHECK_TYPES, SPECIALTIES, buildCheckRequest, characterFieldVisible, checkChoices, defaultCheckId, playerCharacterChoices, resolveRollActors, specialtyOrder, visibleSpecialties } from "./roll-requests.mjs";
 import { HOARD_BANDS } from "./treasure.mjs";
 import {applyBulkCoins, initializeBulkCoins, readCoins} from './bulk-coins.mjs';
@@ -21,6 +21,8 @@ import {RUN_ON_LOAD_COPY, RUN_ON_LOAD_FOR_EVERYONE, RUN_ON_LOAD_FOR_ME, macroCon
 import {openDialog, percentIssue} from './dialog.mjs';
 import {installTrayStack} from './tray-stack.mjs';
 import {bindVisibleSortables} from './tray-sort.mjs';
+import {saveRollPreset} from './roll-presets.mjs';
+import {pendingRollRequests} from './pending-requests.mjs';
 
 const tabs = { rolls: "Roll Requests", bulk: "Bulk Actions", macros: "Macros", sound: "Sound", triggers: "Triggers", cheat: "Cheat Sheet", settings: "GM Settings", party: "Player Settings" };
 let root, open = false, tab = "rolls", state, saving = Promise.resolve();
@@ -41,9 +43,9 @@ const column = (title, body, cls = "") => `<div class="ml-stack gm-column ${cls}
 const label = (name, content) => `<label class="gm-field"><span>${e(name)}</span>${content}</label>`;
 const inlineField = (name, content) => `<label class="gm-inline"><span>${e(name)}</span>${content}</label>`;
 const requestButton = (action, id, name, extra = "") => `<button type="button" class="ml-icon-button gm-row-action" data-action="${action}" data-id="${e(id)}" title="${e(name)}" aria-label="${e(name)}" ${extra}><i class="fa-solid fa-dice-d20" aria-hidden="true"></i></button>`;
-function requestRow({card, fields = "", blind = null, action, id = "", name, disabled = false}) {
+function requestRow({card, fields = "", blind = null, action, id = "", name, disabled = false, actions = ""}) {
   const blindControl = blind == null ? "" : `<label class="ml-check"><input type="checkbox" name="blind" ${blind ? "checked" : ""}><span>Blind roll</span></label>`;
-  return `<form class="gm-request-row" data-roll-card="${e(card)}">${fields}${blindControl}${requestButton(action, id, name, disabled ? "disabled" : "")}</form>`;
+  return `<form class="gm-request-row" data-roll-card="${e(card)}">${fields}${blindControl}${actions}${requestButton(action, id, name, disabled ? "disabled" : "")}</form>`;
 }
 const input = (name, value = "", attrs = "") => `<input name="${name}" value="${e(value)}" ${attrs}>`;
 const select = (name, options) => `<select name="${name}">${options}</select>`;
@@ -271,7 +273,7 @@ function syncUndoButton() {
   }
 }
 function content() {
-  if (tab === "rolls") return `<div class="ml-stack gm-request-rows" data-gap="4">${checkBuilder()}${specialtyGrid()}</div>`;
+  if (tab === "rolls") return `<div class="ml-stack gm-request-rows" data-gap="4">${checkBuilder()}${rollPresets()}${pendingRequests()}${specialtyGrid()}</div>`;
   if (tab === "bulk") { const last = state?.last ?? {}; return bulkPanel({actorIds: partyActorIds(), coins: last.bulkCoins, coinAction: last.bulkCoinAction, xp: last.bulkXp, xpAction: last.bulkXpAction, inspiration: last.bulkInspiration, tokenScope: last.bulkTokenScope, sceneTokens: last.sceneTokens, busy: bulkBusy, undo: readBulkUndo(), cards: readLayout("bulk")}); }
   if (tab === "party") return partySettings();
   if (tab === "settings") return `<div class="ml-stack gm-settings" data-gap="4">${gmSettings()}</div>`;
@@ -316,7 +318,53 @@ function checkBuilder() {
     inlineField("Who rolls", select("scope", [["party","Party"],["tokens","Selected tokens"],["player","One character"]].map(([id, name]) => option(id, name, scope)).join(""))),
     `<label class="gm-inline" data-mlgm-character-field${characterFieldVisible(scope) ? "" : " hidden"}><span>Character</span>${select("actorId", [option("", "Choose a character", actorId), ...characters.map(actor => option(actor.id, actor.name, actorId))].join(""))}</label>`
   ].join("");
-  return `<section class="ml-card gm-builder-card">${requestRow({card: "check", fields, blind: c.blind === true, action: "send-check", name: "Send check", disabled: scope === "party" && !partyIds.length})}</section>`;
+  const save = `<button type="button" class="ml-icon-button gm-row-action" data-action="save-check-preset" aria-label="Save roll request preset" data-tooltip="Save roll request preset"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i></button>`;
+  return `<section class="ml-card gm-builder-card">${requestRow({card: "check", fields, blind: c.blind === true, action: "send-check", name: "Send check", disabled: scope === "party" && !partyIds.length, actions: save})}</section>`;
+}
+function rollPresets() {
+  const presets = (state.saved ?? []).filter(entry => entry.type === "check");
+  if (!presets.length) return "";
+  return `<section class="ml-card ml-stack" data-ml-game-master-roll-presets><h3>Saved Roll Requests</h3>${presets.map(preset => `<div class="ml-item-row" data-preset-id="${e(preset.id)}"><div class="ml-stack"><strong>${e(preset.name)}</strong></div>${requestButton("roll-check-preset", preset.id, `Roll ${preset.name}`)}${deleteButton("delete-check-preset", preset.id, preset.name)}</div>`).join("")}</section>`;
+}
+function pendingRequests() {
+  const pending = pendingRollRequests(game.messages, {getRequest: validRequest, isComplete});
+  if (!pending.length) return '<section class="ml-card ml-stack" data-ml-game-master-pending><h3>Pending Requests</h3><p class="ml-empty-state">No pending requests.</p></section>';
+  return `<section class="ml-card ml-stack" data-ml-game-master-pending><h3>Pending Requests</h3>${pending.map(({message, request, actorIds}) => `<article class="ml-card ml-stack" data-pending-request="${e(message.id)}"><div class="ml-item-row"><div class="ml-stack"><strong>${e(requestTitle(request))}</strong><small>${actorIds.length} of ${request.actorIds.length} awaiting a roll</small></div><button type="button" class="ml-icon-button" data-action="open-pending-request" data-id="${e(message.id)}" aria-label="Open Chat Request" data-tooltip="Open Chat Request"><i class="fa-solid fa-comments" aria-hidden="true"></i></button></div>${actorIds.map(actorId => `<div class="ml-item-row"><div class="ml-stack"><span>${e(game.actors.get(actorId)?.name ?? "Missing character")}</span></div><button type="button" class="ml-icon-button" data-action="roll-pending-request" data-id="${e(message.id)}" data-actor-id="${e(actorId)}" aria-label="Roll for ${e(game.actors.get(actorId)?.name ?? "missing character")}" data-tooltip="${e(game.actors.get(actorId) ? `Roll for ${game.actors.get(actorId).name}` : "Character unavailable.\nThis actor no longer exists.")}" ${game.actors.get(actorId) ? "" : "disabled"}><i class="fa-solid fa-dice-d20" aria-hidden="true"></i></button></div>`).join("")}</article>`).join("")}</section>`;
+}
+async function openPendingRequest(id, actorId) {
+  const message = game.messages.get(id), request = validRequest(message);
+  if (!request) throw Error("This chat request no longer exists.");
+  if (actorId && (!request.actorIds.includes(actorId) || isComplete(message, actorId))) return;
+  const Popout = foundry.applications.sidebar.apps.ChatPopout;
+  const popout = Object.values(message.apps ?? {}).find(app => app instanceof Popout)
+    ?? new Popout({message, classes: ["ml-window", "chat-popout", "themed"]});
+  await popout.render({force: true});
+  popout.element.querySelector(".window-content")?.classList.add("ml-app", "ml-app-shell");
+  if (!actorId) return;
+  const entryKey = Object.entries(message.getFlag("morelord-core", "rollRequest")?.entries ?? {})
+    .find(([, entry]) => entry.data?.actorId === actorId || entry.actorUuid === game.actors.get(actorId)?.uuid)?.[0];
+  const legacyRoll = [...popout.element.querySelectorAll('[data-mlgm-actor]')].find(button => button.dataset.mlgmActor === actorId);
+  const row = [...popout.element.querySelectorAll('[data-ml-roll-entry]')].find(element =>
+    element.dataset.mlRollEntry === (entryKey ?? actorId) || request.kind === "hoard") ?? legacyRoll?.closest('.ml-card');
+  const choice = row?.querySelector('[data-ml-roll-choice], [data-mlgm-search-skill]');
+  if (choice) { choice.focus(); return; }
+  const roll = row?.querySelector('[data-ml-core-roll], [data-mlgm-hoard-step]')
+    ?? legacyRoll ?? popout.element.querySelector('[data-mlgm-hoard-step]');
+  if (!roll) throw Error("Use this chat card to choose and submit the character's roll.");
+  if (roll.disabled) throw Error("This roll is already being resolved or is unavailable.");
+  roll.click();
+}
+async function saveCheckPreset() {
+  const config = readBuilder();
+  const result = await form("Save Roll Request Preset", label("Name", input("name", "", 'type="text" maxlength="100" required autofocus')), [["save", "Save"]], {
+    validate: data => {
+      const name = String(data.get("name") ?? "").trim();
+      return !name || name.length > 100 ? {field: "name", message: "Enter a preset name from 1 to 100 characters."} : null;
+    }
+  });
+  if (!result) return;
+  await persist(next => { next.saved = saveRollPreset(next.saved ?? [], {name: result.data.get("name"), config, id: foundry.utils.randomID()}); });
+  render();
 }
 function refreshCheckSelect(card) {
   const typeSelect = card.querySelector('[name="checkType"]');
@@ -385,9 +433,9 @@ function readQuick(id) {
   if (id === "hoard") return {kind: "hoard", band: HOARD_BANDS.some(entry => entry.id === data.get("band")) ? data.get("band") : HOARD_BANDS[0].id, private: data.has("private"), actorIds: [data.get("actorId")].filter(Boolean)};
   return {kind: "delerium", zoneId: data.get("zoneId"), blind, actorIds: partyActorIds()};
 }
-async function sendCheck() {
+async function sendCheck(preset) {
   await saving;
-  const draft = readBuilder();
+  const draft = preset ?? readBuilder();
   const actorIds = resolveRollActors({scope: draft.scope, actorId: draft.actorId, partyIds: partyActorIds(), selectedActorIds: selectedTokenActorIds(), characterIds: playerCharacters().map(actor => actor.id)});
   if (!actorIds) {
     ui.notifications.warn("Choose a character.");
@@ -642,6 +690,18 @@ async function act(action, id, target) {
   if (action === "toggle") return toggle();
   if (action === "tab") { tab = id; render(); return; }
   if (action === "send-check") return sendCheck();
+  if (action === "open-pending-request" || action === "roll-pending-request") return openPendingRequest(id, action === "roll-pending-request" ? target.dataset.actorId : null);
+  if (action === "save-check-preset") return saveCheckPreset();
+  if (action === "roll-check-preset") {
+    await saving;
+    const preset = state.saved.find(entry => entry.id === id && entry.type === "check");
+    if (!preset) throw Error("This roll request preset no longer exists.");
+    return sendCheck(preset.config);
+  }
+  if (action === "delete-check-preset") {
+    await persist(next => { next.saved = next.saved.filter(entry => entry.id !== id || entry.type !== "check"); });
+    render(); return;
+  }
   if (action === "quick-request") return sendQuick(id);
   if (action === "bulk-coins") return sendBulkCoins(root.querySelector('[name="bulkCoinAction"]')?.value);
   if (action === "bulk-xp") return sendBulkXp(root.querySelector('[name="bulkXpAction"]')?.value);
@@ -1120,6 +1180,9 @@ Hooks.on("morelordGameMasterTriggersChanged", () => refreshTray(["triggers"]));
 for (const hook of ["updatePlaylist", "updatePlaylistSound"]) Hooks.on(hook, () => { if (settingTrackVolumes) return; refreshTray(["sound"]); });
 for (const hook of ["createMacro", "updateMacro", "deleteMacro"]) Hooks.on(hook, () => refreshTray(["macros"]));
 Hooks.on("updateUser", () => refreshTray(["party", "rolls", "bulk"]));
+for (const hook of ["createChatMessage", "updateChatMessage", "deleteChatMessage"]) Hooks.on(hook, message => {
+  if (message.getFlag(ID, "request") || message.getFlag(ID, "result")) refreshTray(["rolls"]);
+});
 Hooks.on("updateSetting", setting => {
   if (!game.user.isGM) return;
   if (setting.key === `${ID}.macros` || setting.key === `${ID}.${RUN_ON_LOAD_FOR_EVERYONE}`) refreshTray(["macros"]);

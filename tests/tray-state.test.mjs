@@ -52,7 +52,7 @@ test('the tray stacks above Foundry windows and below popups', () => {
   assert.doesNotMatch(css, /2147483647/);
   assert.match(source, /installTrayStack\(root\)/);
   assert.match(source, /const notify = text => ui\.notifications\.info\(text\)/);
-  assert.doesNotMatch(source, /createChatMessage|deleteChatMessage|updateChatMessage/);
+  assert.match(source, /message\.getFlag\(ID, "request"\) \|\| message\.getFlag\(ID, "result"\)\) refreshTray\(\["rolls"\]\)/);
   assert.match(source, /refreshTray\(\["sound"\]\)/);
   assert.match(source, /refreshTray\(\["party", "rolls", "bulk"\]\)/);
 });

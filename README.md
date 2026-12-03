@@ -251,3 +251,10 @@ Treasure Hoard uses SRD 5.2.1 magic item names. Gems and art are recorded by cou
 Shared-dialog integration: Game Master no longer applies its tray control and stack sizing to every Morelord dialog. Core owns those shared controls, allowing Encounters wave fields, grouped-attack selects, and footers to retain their intended layout.
 
 Releases run through `.github/workflows/release.yml` on `main`. After successful publication, the workflow advances the legacy `master` branch without force so existing installed manifest URLs continue to receive updates.
+
+
+### Saved presets and pending requests (next update)
+
+The check builder can save a named preset in the existing world-scoped board saved list (`type: check`). The saved fields keep dynamic party/token scope instead of a snapshot of actors. Saved Roll Requests appears only when entries exist, immediately after the builder. Pending Requests is derived from existing chat documents and reuses the original Core chat controls via a native chat popout. Results stay in chat. No Core API or dependency changes are required. Website guide changes are prepared in `docs/README.md`; publication awaits explicit approval to run GitHub Actions.
+
+Repeatable Dev1 coverage: `scripts/testing/roll-presets.mjs`, with evidence under `tests/in-game-reports/2026-12-03-roll-presets-pending.json`. See `tests/ROLL-PRESETS-REGRESSION.md`.
