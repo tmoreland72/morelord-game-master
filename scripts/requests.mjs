@@ -34,7 +34,7 @@ export function validRequest(message) {
   if (req.kind === "encounter") return Number.isInteger(req.die) && req.die >= 2 && req.die <= 1000 ? req : null;
   if (req.kind === "death") return req;
   if (req.kind === "hoard") return req.actorIds.length === 1 && HOARD_BANDS.some(band => band.id === req.band) ? req : null;
-  if (req.kind === "surge") return req.triggerId && req.tableUuid && req.actorIds.length === 1 ? req : null;
+  if (req.kind === "surge") return req.triggerId && req.tableUuid && req.actorIds.length === 1 ? {...req,blind:false} : null;
   if (req.kind === "delerium") return req.searchSession?.id ? req : null;
   if (req.kind === "ability" || req.kind === "save") return CONFIG.DND5E?.abilities?.[req.ability] ? req : null;
   return CONFIG.DND5E?.skills?.[req.skill] ? req : null;
@@ -250,7 +250,7 @@ export async function createRequest(config) {
     if (!terrain) throw new Error("Choose a foraging terrain.");
     config={...config,skill:"sur",dc:terrain.value,terrain:terrain.label.replace(/ — DC \d+$/,"")};
   }
-  const req = {...config,version:2,kind:config.kind ?? "skill",actorIds,blind:config.kind === "surge" ? true : config.kind === "hoard" ? false : config.blind !== false,completed:[]};
+  const req = {...config,version:2,kind:config.kind ?? "skill",actorIds,blind:["surge","hoard"].includes(config.kind) ? false : config.blind !== false,completed:[]};
   // Treasure Hoards are public or private, never blind.
   if (req.kind === "hoard") req.private = config.private === true;
   if (req.kind === "delerium") {
@@ -713,7 +713,7 @@ export async function finishSurge(message,actor,result) {
     const table=await fromUuid(req.tableUuid);
     if (!table) throw new Error("Wild Magic table is missing. Restore it and retry this request.");
     const {roll,results}=await table.roll();
-    await table.toMessage(results,{roll,messageData:{blind:true,whisper:game.users.filter(u=>u.isGM).map(u=>u.id),speaker:ChatMessage.getSpeaker({actor}),flags:{[ID]:{surgeTable:result.id}}},messageOptions:{messageMode:"blind"}});
+    await table.toMessage(results,{roll,messageData:{blind:false,whisper:[],speaker:ChatMessage.getSpeaker({actor}),flags:{[ID]:{surgeTable:result.id}}},messageOptions:{messageMode:"public"}});
   }
   const state=actor.getFlag(ID,`surges.${req.triggerId}`);
   if (!volatile && state?.resultId !== result.id && !outcome.resolved) await actor.setFlag(ID,`surges.${req.triggerId}`,{threshold:outcome.nextThreshold,resultId:result.id});

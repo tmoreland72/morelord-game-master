@@ -28,8 +28,9 @@ test('Lucky Finds rolls the world table once and does not call Craftworks', asyn
   const calls=await Promise.all([executeLuckyFindTrigger({id:'combat',round:2}),executeLuckyFindTrigger({id:'combat',round:2})]);
   assert.deepEqual(calls,[true,false]);
   assert.equal(opened,0);
-  assert.deepEqual(message.messageData.whisper,['gm','other']);
-  assert.equal(message.messageOptions.messageMode,'gm');
+  assert.deepEqual(message.messageData.whisper,[]);
+  assert.equal(message.messageOptions.messageMode,'public');
   assert.equal(await executeLuckyFindTrigger({id:'native-fallback',round:1}),true);
   assert.equal(opened,0);
+  assert.equal(message.messageData.blind,false);
 });

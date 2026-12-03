@@ -1170,7 +1170,7 @@ function triggerWhen(trigger) {
   return `Uses ${trigger.itemName}`;
 }
 function triggerThen(trigger) {
-  if (["critical-hit","critical-fumble"].includes(trigger.kind)) return "Roll the matching melee, ranged, or magic table privately in chat";
+  if (["critical-hit","critical-fumble"].includes(trigger.kind)) return "Roll the matching melee, ranged, or magic table publicly in chat";
   if (trigger.kind === "ammo-recovery") return "Return half the ammunition spent, rounded down per character and ammunition stack";
   if (trigger.kind === "world-clock") return `Add ${trigger.gameMinutes ?? 10} game minutes every ${trigger.realMinutes ?? 1} real minutes. Combat adds 6 seconds per round when it ends.`;
   if (trigger.kind === "lucky-find") return "Roll the world Lucky Finds table for the GM, once per combat";
@@ -1245,11 +1245,12 @@ function bindAmbienceFolderEditor(dialog) {
 }
 async function settings() {
   await ensureAmbienceFolders(game.settings, ID);
-  const result = await form("Game Master settings", ambienceFolderEditor(normalizeAmbienceFolders(get(AMBIENCE_FOLDERS))), [["ok", "Save"]], {modal: false});
-  if (!result) return;
-  const sources = result.data.getAll("ambienceSource");
-  const paths = result.data.getAll("ambiencePath");
-  await game.settings.set(ID, AMBIENCE_FOLDERS, normalizeAmbienceFolders(sources.map((source, index) => ({source, path: paths[index]}))));
-  await game.settings.set(ID, AMBIENCE_MIGRATED, true);
-  render();
+  await openDialog({id: `${ID}-game-master-settings`, title: 'Game Master settings', content: ambienceFolderEditor(normalizeAmbienceFolders(get(AMBIENCE_FOLDERS))), actions: [['ok', 'Save Changes']], modal: false, width: 480,
+    submit: async data => {
+      const sources = data.getAll('ambienceSource'), paths = data.getAll('ambiencePath');
+      await game.settings.set(ID, AMBIENCE_FOLDERS, normalizeAmbienceFolders(sources.map((source, index) => ({source, path: paths[index]}))));
+      await game.settings.set(ID, AMBIENCE_MIGRATED, true);
+      render();
+    }
+  });
 }

@@ -1,0 +1,70 @@
+{
+  "world": "dev1",
+  "foundry": "14.371",
+  "system": "dnd5e",
+  "systemVersion": "6.1.2",
+  "user": "Chuck",
+  "coordinatingGM": "Gamemaster",
+  "summary": {
+    "pass": 9,
+    "blocked": 1
+  },
+  "results": [
+    {
+      "id": "core.ready",
+      "status": "pass",
+      "durationMs": 0
+    },
+    {
+      "id": "core.users",
+      "status": "pass",
+      "durationMs": 0
+    },
+    {
+      "id": "core.character-routing",
+      "status": "pass",
+      "durationMs": 1
+    },
+    {
+      "id": "core.ignored-users-window",
+      "status": "pass",
+      "durationMs": 6602
+    },
+    {
+      "id": "game-master.hunters-mark-public-damage",
+      "status": "pass",
+      "durationMs": 583
+    },
+    {
+      "id": "game-master.critical-hit-and-fumble-tables",
+      "status": "pass",
+      "durationMs": 20726
+    },
+    {
+      "id": "morelord-game-master.combat-end-lucky-find",
+      "status": "pass",
+      "durationMs": 388
+    },
+    {
+      "id": "game-master.compiled-macro-lifecycle-and-independent-surges",
+      "status": "pass",
+      "durationMs": 5348
+    },
+    {
+      "id": "game-master.ammunition-recovery",
+      "status": "blocked",
+      "reason": "Run this regression as the coordinating active GM.",
+      "durationMs": 1
+    },
+    {
+      "id": "morelord-game-master.native-character-triggers",
+      "status": "pass",
+      "durationMs": 9335
+    }
+  ],
+  "evidence": [
+    "2026-11-30-trigger-visibility.json",
+    "2026-11-30-trigger-visibility-followup.json"
+  ],
+  "notes": "Later focused checks supersede the initial Hunter\u2019s Mark fixture failure. No isolated player-client check was run."
+}

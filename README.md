@@ -4,7 +4,7 @@
 
 Smithy at the Scar has optional [native wave-control macros](macros/smithy-at-the-scar/README.md) for perimeter spawning, ten rounds of reinforcements, and the ratling safe word.
 
-Version 0.5.1.
+Version 0.5.4.
 ## Start in Foundry
 
 The module is already in the development installation's `Data/modules/morelord-game-master` directory. Restart Foundry if it was running when these files were created, then enable **Morelord Game Master** in **Manage Modules** for your world.
@@ -153,7 +153,7 @@ Version 0.1.4 requires Core 0.3.13 for the shared tray-handle styling.
 
 Each GM loads the installation-wide trigger catalog when joining, even if another GM is connected. An empty shared catalog is repaired with the nine stopped built-ins; disabling rules is the supported way to keep them inactive. Existing nonempty configurations and enabled states are preserved.
 
-Hunter's Mark is a stopped-by-default global trigger. Enable it in Triggers. It waits for linked attack damage, verifies a hit against a target with an active effect originating from the attacker's `hunters-mark` spell while concentrating on that spell, and rolls its native damage activity once per attack. Natural 20s (including the kept die for advantage/disadvantage) and native criticals include critical damage. The 2014 spell requires weapon attacks and uses weapon damage type; the 2024 spell retains its native damage type. Apply/move the native mark effect to the target; merely knowing the spell or concentrating without a marked target does not qualify. Results follow the existing GM/Assistant-only trigger visibility. Existing catalogs receive this new stopped rule without restoring previously deleted rules.
+Hunter's Mark is a stopped-by-default global trigger. Enable it in Triggers. It waits for linked attack damage, verifies a hit against a target with an active effect originating from the attacker's `hunters-mark` spell while concentrating on that spell, and rolls its native damage activity once per attack. Natural 20s (including the kept die for advantage/disadvantage) and native criticals include critical damage. The spell retains its native Force damage type. Apply/move the native mark effect to the target; merely knowing the spell or concentrating without a marked target does not qualify. All automatic trigger rolls and results are public, including bonus damage, surge checks and tables, critical tables, Item Use tables, Lucky Finds, and Ammunition Recovery. Manual roll requests retain their Blind roll option. Existing catalogs receive this new stopped rule without restoring previously deleted rules.
 
 Roll of Fate starts its public card with the chosen character's Core portrait/name identity: "[portrait] Affrun has been chosen by fate!"
 
@@ -161,7 +161,7 @@ Hunter's Mark recognizes D&D5e 6's native casting provenance (`system.origin.act
 
 September 28 Hunter's Mark fix: verified Dev1 on Foundry 14.368 / D&D5e 6.0.3 using Core's shared runner and scripts/testing/hunters-mark.mjs. All five checks passed, including native mark provenance and 1d6/2d6 Force damage; tests/hunters-mark-live-report.json records the result. Updated the installed Hunter's Mark macro through Foundry's native API. The reported attack was inspected without rerolling it or applying damage.
 
-Ammunition Recovery is paused by default. Enable it before combat. When a started combat is ended/deleted, it returns half the ammunition actually consumed by native attacks during that combat, rounded down separately per character and ammunition stack (5 arrows returns 2). Hits and misses both count; returning ammunition, thrown weapons, and manual inventory edits do not. Receipts persist in chat across refreshes; retain attack messages until combat ends. It restores depleted, auto-deleted stacks and posts a GM-only Core chat summary. Recovery receipts on inventory items prevent duplicate returns. Only consumption while enabled is counted; no retroactive recovery for earlier combats.
+Ammunition Recovery is paused by default. Enable it before combat. When a started combat is ended/deleted, it returns half the ammunition actually consumed by native attacks during that combat, rounded down separately per character and ammunition stack (5 arrows returns 2). Hits and misses both count; returning ammunition, thrown weapons, and manual inventory edits do not. Receipts persist in chat across refreshes; retain attack messages until combat ends. It restores depleted, auto-deleted stacks and posts a public Core chat summary. Recovery receipts on inventory items prevent duplicate returns. Only consumption while enabled is counted; no retroactive recovery for earlier combats.
 
 Ammunition Recovery verification: all 35 Node tests and the Core design-system boundary scan passed. The Dev1 shared-runner regression passed all five checks on Foundry 14.368 / D&D5e 6.0.3, including five native receipts, restoration of a depleted stack to two arrows, and duplicate recovery prevention. Report: tests/ammo-recovery-live-report.json. Refresh GM and player clients to load the consumption hooks, then enable the trigger before combat.
 
@@ -249,3 +249,5 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 Treasure Hoard uses SRD 5.2.1 magic item names. Gems and art are recorded by count and GP value. See [ATTRIBUTION.md](ATTRIBUTION.md).
 
 Shared-dialog integration: Game Master no longer applies its tray control and stack sizing to every Morelord dialog. Core owns those shared controls, allowing Encounters wave fields, grouped-attack selects, and footers to retain their intended layout.
+
+Releases run through `.github/workflows/release.yml` on `main`. After successful publication, the workflow advances the legacy `master` branch without force so existing installed manifest URLs continue to receive updates.

@@ -95,8 +95,11 @@ test('A shared Sneak Attack rule tracks each rogue separately in the same combat
   assert.equal(await executeTrigger(rule,damage(a,'two')),false);
   assert.equal(await executeTrigger(rule,damage(b,'three')),true);
   assert.equal(messages.length,2);
+  assert.equal(messages[0].blind,false);assert.deepEqual(messages[0].whisper,[]);
   game.combat.turn++;
-  assert.equal(await executeTrigger(rule,damage(a,'four')),true);
+  const privateDamage=damage(a,'four');privateDamage.blind=true;privateDamage.whisper=['gm'];
+  assert.equal(await executeTrigger(rule,privateDamage),true);
+  assert.equal(messages.at(-1).blind,false);assert.deepEqual(messages.at(-1).whisper,[]);
 });
 
 test('Wild Magic follows the attack roll without waiting for optional damage',async()=>{

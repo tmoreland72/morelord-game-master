@@ -117,11 +117,10 @@ test('a macro running for everyone shows only the everyone indicator', () => {
   assert.match(marks, /data-tooltip-direction="UP"/);
   const css = readFileSync(new URL('../styles/game-master.css', import.meta.url), 'utf8');
   const rules = css.match(/#mlgm \.gm-macro-runs \{[\s\S]*?#mlgm \.gm-macro-run\[data-scope="world"\] \{[^}]+\}/)?.[0] ?? '';
+  assert.doesNotMatch(rules, /--ml-color-[\w-]+\s*:/);
   assert.match(rules, /margin-inline-start:\s*auto/);
   assert.match(rules, /font-size:\s*14px/);
   assert.match(rules, /background:\s*rgb\(0 0 0 \/ 62%\)/);
-  assert.match(rules, /--ml-color-info:\s*var\(--color-level-info, #6997dc\)/);
-  assert.match(rules, /--ml-color-accent:\s*var\(--color-warm-1, #d6a34a\)/);
   assert.match(rules, /\[data-scope="user"\] \{ color: var\(--ml-color-info\)/);
   assert.match(rules, /\[data-scope="world"\] \{ color: var\(--ml-color-accent\)/);
 });

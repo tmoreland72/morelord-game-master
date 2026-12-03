@@ -46,7 +46,7 @@ test('ammo recovery posts on Core\'s shared item card when it exists, and the pl
   const sent=[];let cards=[];
   const base={socket:{createChannel:()=>({on(){},executeAsUser(){}})},ui:{participation:{},actorIdentity:()=>'<span>Archer</span>'},rolls:{skill(){}},users:{list:()=>[gm]}};
   globalThis.game={user:gm,users:new Map([[gm.id,gm]]),modules:new Map([['morelord-core',{active:true}]]),settings:{get:()=>({triggers:[rule]})},messages:[{getFlag:()=>({combatId:'c2',actorUuid:'Actor.a',itemId:'arrows'})},{getFlag:()=>({combatId:'c2',actorUuid:'Actor.a',itemId:'arrows'})}],combats:new Map()};
-  globalThis.ChatMessage={create:async data=>{sent.push(data.content);}};
+  globalThis.ChatMessage={create:async (data,options)=>{assert.equal(data.blind,false);assert.deepEqual(data.whisper,[]);assert.equal(options.messageMode,'public');sent.push(data.content);}};
   globalThis.fromUuid=async()=>actor;
   globalThis.MorelordCore={...base,ui:{...base.ui,itemCard:options=>{cards.push(options);return '<section class="stub-card"></section>';}}};
   assert.equal(await recoverCombatAmmo(combat),true);

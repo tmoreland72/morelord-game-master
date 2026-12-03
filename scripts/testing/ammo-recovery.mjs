@@ -22,6 +22,8 @@ export const ammoRecoveryCheck={id:'game-master.ammunition-recovery',async run()
     }
     assert(!actor.items.has(ammoId),'The consumed stack was deleted.');
     assert(await recoverCombatAmmo(combat),'Combat recovery returns ammunition.');
+    const summary=game.messages.find(m=>m.getFlag(ID,'ammoRecovery')===combat.id);
+    assert(summary && !summary.blind && !summary.whisper.length,'Recovery summary must be public.');
     assert(actor.items.get(ammoId)?.system.quantity===2,'Five shots return two arrows to the depleted stack.');
     assert(!await recoverCombatAmmo(combat),'Duplicate end notification cannot add more ammo.');
     assert(actor.items.get(ammoId).system.quantity===2,'Recovered quantity stays at two.');
