@@ -5,7 +5,7 @@ import {initializeGlobalTriggers,saveGlobalTriggers} from "./global-triggers.mjs
 import {clockInterval,initializeDeferredClockSettlement} from "./world-clock.mjs";
 import {initializeTriggers,installTrigger,luckyFindWorldTable} from "./triggers.mjs";
 import { ID, escapeHTML as e } from "./core.mjs";
-import { core, recipient, initializeRequests, registerRequestRenderers, createRequest, foragingTerrains, validRequest, isComplete, requestTitle } from "./requests.mjs";
+import { core, recipient, initializeRequests, registerRequestRenderers, createRequest, foragingTerrains, validRequest, isComplete, requestTitle, cancelRequest } from "./requests.mjs";
 import { CHECK_TYPES, SPECIALTIES, buildCheckRequest, characterFieldVisible, checkChoices, defaultCheckId, playerCharacterChoices, resolveRollActors, specialtyOrder, visibleSpecialties } from "./roll-requests.mjs";
 import { HOARD_BANDS } from "./treasure.mjs";
 import {applyBulkCoins, initializeBulkCoins, readCoins} from './bulk-coins.mjs';
@@ -273,7 +273,7 @@ function syncUndoButton() {
   }
 }
 function content() {
-  if (tab === "rolls") return `<div class="ml-stack gm-request-rows" data-gap="4">${checkBuilder()}${rollPresets()}${pendingRequests()}${specialtyGrid()}</div>`;
+  if (tab === "rolls") return `<div class="ml-stack gm-request-rows" data-gap="4">${checkBuilder()}${rollPresets()}${specialtyGrid()}${pendingRequests()}</div>`;
   if (tab === "bulk") { const last = state?.last ?? {}; return bulkPanel({actorIds: partyActorIds(), coins: last.bulkCoins, coinAction: last.bulkCoinAction, xp: last.bulkXp, xpAction: last.bulkXpAction, inspiration: last.bulkInspiration, tokenScope: last.bulkTokenScope, sceneTokens: last.sceneTokens, busy: bulkBusy, undo: readBulkUndo(), cards: readLayout("bulk")}); }
   if (tab === "party") return partySettings();
   if (tab === "settings") return `<div class="ml-stack gm-settings" data-gap="4">${gmSettings()}</div>`;
@@ -336,7 +336,7 @@ function presetSummary(config) {
 function pendingRequests() {
   const pending = pendingRollRequests(game.messages, {getRequest: validRequest, isComplete});
   if (!pending.length) return '<section class="ml-card ml-stack" data-ml-game-master-pending><h3>Pending Requests</h3><p class="ml-empty-state">No pending requests.</p></section>';
-  return `<section class="ml-card ml-stack" data-ml-game-master-pending><h3>Pending Requests</h3>${pending.map(({message, request, actorIds}) => `<article class="ml-card ml-stack" data-pending-request="${e(message.id)}"><div class="ml-item-row"><div class="ml-stack"><strong>${e(requestTitle(request))}</strong><small>${actorIds.length} of ${request.actorIds.length} awaiting a roll</small></div><button type="button" class="ml-icon-button" data-action="open-pending-request" data-id="${e(message.id)}" aria-label="Open Chat Request" data-tooltip="Open Chat Request"><i class="fa-solid fa-comments" aria-hidden="true"></i></button></div>${actorIds.map(actorId => `<div class="ml-item-row"><div class="ml-stack"><span>${e(game.actors.get(actorId)?.name ?? "Missing character")}</span></div><button type="button" class="ml-icon-button" data-action="roll-pending-request" data-id="${e(message.id)}" data-actor-id="${e(actorId)}" aria-label="Roll for ${e(game.actors.get(actorId)?.name ?? "missing character")}" data-tooltip="${e(game.actors.get(actorId) ? `Roll for ${game.actors.get(actorId).name}` : "Character unavailable.\nThis actor no longer exists.")}" ${game.actors.get(actorId) ? "" : "disabled"}><i class="fa-solid fa-dice-d20" aria-hidden="true"></i></button></div>`).join("")}</article>`).join("")}</section>`;
+  return `<section class="ml-card ml-stack" data-ml-game-master-pending><h3>Pending Requests</h3>${pending.map(({message, request, actorIds}) => `<article class="ml-card ml-stack" data-pending-request="${e(message.id)}"><div class="ml-item-row"><div class="ml-stack"><strong>${e(requestTitle(request))}</strong><small>${actorIds.length} of ${request.actorIds.length} awaiting a roll</small></div><button type="button" class="ml-icon-button" data-action="open-pending-request" data-id="${e(message.id)}" aria-label="Open Chat Request" data-tooltip="Open Chat Request"><i class="fa-solid fa-comments" aria-hidden="true"></i></button><button type="button" class="ml-icon-button" data-action="cancel-pending-request" data-id="${e(message.id)}" aria-label="Cancel request" data-tooltip="Cancel request"><i class="fa-solid fa-ban" aria-hidden="true"></i></button></div>${actorIds.map(actorId => `<div class="ml-item-row"><div class="ml-stack"><span>${e(game.actors.get(actorId)?.name ?? "Missing character")}</span></div><button type="button" class="ml-icon-button" data-action="roll-pending-request" data-id="${e(message.id)}" data-actor-id="${e(actorId)}" aria-label="Roll for ${e(game.actors.get(actorId)?.name ?? "missing character")}" data-tooltip="${e(game.actors.get(actorId) ? `Roll for ${game.actors.get(actorId).name}` : "Character unavailable.\nThis actor no longer exists.")}" ${game.actors.get(actorId) ? "" : "disabled"}><i class="fa-solid fa-dice-d20" aria-hidden="true"></i></button></div>`).join("")}</article>`).join("")}</section>`;
 }
 async function openPendingRequest(id, actorId) {
   const message = game.messages.get(id), request = validRequest(message);
@@ -392,6 +392,9 @@ function syncCharacterField(card) {
   field.hidden = !show;
   if (!show) field.style?.setProperty?.("display", "none", "important");
   else field.style?.removeProperty?.("display");
+  const send = card.querySelector('[data-action="send-check"]');
+  if (send) core().ui.setDisabled(send, card.querySelector('[name="scope"]')?.value === "party" && !partyActorIds().length
+    ? "Party is empty.\nChoose participating characters on Player Settings." : "");
 }
 function specialtyGrid() {
   const settings = Object.fromEntries(SPECIALTIES.map(specialty => [specialty.setting, game.settings.get(ID, specialty.setting)]));
@@ -697,6 +700,12 @@ async function act(action, id, target) {
   if (action === "toggle") return toggle();
   if (action === "tab") { tab = id; render(); return; }
   if (action === "send-check") return sendCheck();
+  if (action === "cancel-pending-request") {
+    const request = validRequest(game.messages.get(id));
+    if (!request) return;
+    if (await core().ui.confirm({title:"Cancel Request",content:`<p>Cancel the remaining rolls for ${e(requestTitle(request))}?</p><p>Earlier results remain in chat.</p>`,yesLabel:"Cancel Request",noLabel:"Keep Request",danger:true})) await cancelRequest(id);
+    return;
+  }
   if (action === "open-pending-request" || action === "roll-pending-request") return openPendingRequest(id, action === "roll-pending-request" ? target.dataset.actorId : null);
   if (action === "save-check-preset") return saveCheckPreset();
   if (action === "roll-check-preset") {

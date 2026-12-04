@@ -11,7 +11,7 @@ and `../morelord-core/IN-GAME-TESTING.md` before changing this module.
 
 - Morelord Core is required. Reuse its UI, participation, user filtering, skill
   rolls, and contextual socket service; do not recreate these locally.
-- Configure participants on the Player Settings tab. Party requests, selected-token requests, Death Saves, and party bulk actions use this shared scope. The check builder's One character choice lists every player character in the world. Scene token bulk actions use the current scene instead.
+- Configure participants on the Player Settings tab. Party requests, Death Saves, and party bulk actions use this shared scope. Selected-token skill checks, ability checks, and saves can target any selected character or NPC actors without party membership. The check builder's One character choice lists every player character in the world. Scene token bulk actions use the current scene instead.
 - Requests stay in chat, never player popup dialogs. Eligible online players may
   roll their characters. Any GM may roll for anyone, including inactive players.
 - The check builder and each private specialty request have a saved Blind roll toggle. Roll of Fate stays public and has no blind toggle. Blind results and summaries are GM/Assistant-only; non-blind results are public. Never return private totals in request flags or acknowledgements.

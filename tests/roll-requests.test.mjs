@@ -149,7 +149,7 @@ test("changing who rolls shows and hides the character field without a refresh",
   assert.equal(character.value, "ada");
 });
 
-test("who rolls uses the party, selected party tokens, or one player character", () => {
+test("who rolls uses the party, any selected token actors, or one player character", () => {
   assert.deepEqual(playerCharacterChoices([
     {id: "npc", type: "npc", name: "Wolf"},
     {id: "b", type: "character", name: "Bran"},
@@ -157,9 +157,11 @@ test("who rolls uses the party, selected party tokens, or one player character",
     {type: "character", name: "Nameless"}
   ]), [{id: "a", name: "Ada"}, {id: "b", name: "Bran"}]);
   assert.deepEqual(resolveRollActors({scope: "party", partyIds: ["a", "b", "a"], selectedActorIds: ["a"]}), ["a", "b"]);
-  assert.deepEqual(resolveRollActors({scope: "tokens", partyIds: ["a", "b"], selectedActorIds: ["b", "c", "b"]}), ["b"]);
+  assert.deepEqual(resolveRollActors({scope: "tokens", partyIds: ["a", "b"], selectedActorIds: ["b", "c", "b"]}), ["b", "c"]);
   assert.deepEqual(resolveRollActors({scope: "player", actorId: "c", partyIds: [], characterIds: ["a", "c"]}), ["c"]);
-  assert.throws(() => resolveRollActors({scope: "tokens", partyIds: ["a"], selectedActorIds: ["c"]}), /party character token/);
+  assert.deepEqual(resolveRollActors({scope: "tokens", partyIds: [], selectedActorIds: ["c", "npc"]}), ["c", "npc"]);
+  assert.throws(() => resolveRollActors({scope: "tokens", selectedActorIds: []}), /token with an actor/);
+  assert.equal(buildCheckRequest({type:"save",checkId:"dex",scope:"tokens",actorIds:["c","npc"]}).scope,"tokens");
   assert.equal(resolveRollActors({scope: "player", actorId: "", characterIds: ["a"]}), null);
   assert.equal(resolveRollActors({scope: "player", actorId: "npc", partyIds: ["npc"], characterIds: ["a"]}), null);
   assert.throws(() => resolveRollActors({scope: "party", partyIds: []}), /Player Settings/);

@@ -30,7 +30,7 @@ let channel;
 
 export function validRequest(message) {
   const req = message?.getFlag(ID,"request");
-  if (!message?.author?.isGM || !Array.isArray(req?.actorIds)) return null;
+  if (!message?.author?.isGM || req?.cancelled || !Array.isArray(req?.actorIds)) return null;
   if (req.kind === "encounter") return Number.isInteger(req.die) && req.die >= 2 && req.die <= 1000 ? req : null;
   if (req.kind === "death") return req;
   if (req.kind === "hoard") return req.actorIds.length === 1 && HOARD_BANDS.some(band => band.id === req.band) ? req : null;
@@ -52,6 +52,7 @@ function scheduleRequestOutcomes(message) {
   void afterDiceAnimation(requestResults(message), async () => {
     if (!game.messages.get(message.id) || requestResults(message).some(result => result._dice3danimating)) return;
     const req = validRequest(message);
+    if (!req) return;
     if (req.kind === "surge") {
       const actor = game.actors.get(req.actorIds[0]), result = resultMessage(message.id, actor?.id);
       if (actor && result) await finishSurge(message, actor, result);
@@ -63,7 +64,7 @@ function scheduleRequestOutcomes(message) {
 async function updateCheckSummary(message) {
   if (requestResults(message).some(result => result._dice3danimating)) return;
   const req = validRequest(message), stats = resultsFor(message);
-  if (!["skill","ability","save","foraging"].includes(req.kind) || !stats.complete) return;
+  if (!req || !["skill","ability","save","foraging"].includes(req.kind) || !stats.complete) return;
   const rows = req.actorIds.map(id => {
     const total = stats.totals.get(id);
     return `<tr><td>${e(game.actors.get(id)?.name ?? "Missing character")}</td><td>${total ?? "Pending"}</td>${req.dc != null ? `<td>${total == null ? "Pending" : total >= req.dc ? "Pass" : "Fail"}</td>` : ""}</tr>`;
@@ -230,11 +231,13 @@ export async function createRequest(config) {
   const actorIds = [...new Set(config.actorIds ?? [])];
   const kind = config.kind ?? "skill";
   // Wild Magic and a single skill, ability, or save may name any player character in the world.
-  // Party, token, death, and other requests stay on the Player Settings list.
+  // Explicit token checks can include non-party characters and NPCs.
   const singleCharacter = actorIds.length === 1 && ["skill", "ability", "save"].includes(kind);
   const directory = typeof game.actors?.values === "function" ? [...game.actors.values()] : [];
   const worldCharacters = directory.filter(actor => actor?.type === "character");
-  const eligible = config.kind === "surge" || singleCharacter ? worldCharacters : core().ui.participation.listCharacterActors();
+  const selectedTokens = config.scope === "tokens" && ["skill", "ability", "save"].includes(kind);
+  const eligible = selectedTokens ? directory.filter(actor => ["character", "npc"].includes(actor?.type))
+    : config.kind === "surge" || singleCharacter ? worldCharacters : core().ui.participation.listCharacterActors();
   if (!actorIds.length || actorIds.some(id => !eligible.some(a => a.id === id))) throw new Error("Verify the participating characters before requesting rolls.");
   if (config.dc != null && (!Number.isInteger(config.dc) || config.dc < 0)) throw new Error("DC must be a non-negative whole number or blank.");
   if (config.kind === "encounter" && (!Number.isInteger(config.die) || config.die < 2 || config.die > 1000)) throw new Error("Choose a die from 2 to 1000 sides.");
@@ -472,6 +475,32 @@ export async function rollRequest(requestId, actorId, skillId, prepared = null) 
   if (!acknowledgement?.accepted) throw new Error(acknowledgement?.reason ?? "The check could not be resolved.");
   return acknowledgement;
 }
+export async function cancelRequest(requestId) {
+  if (!game.user.isGM) throw Error("Only a GM can cancel requests.");
+  const gm = authority(game.messages.get(requestId));
+  if (!gm) throw Error("An active GM is required to cancel this request.");
+  const result = await channel.executeAsUser("cancel", {requestId}, gm.id);
+  if (!result?.accepted) throw Error(result?.reason ?? "The request could not be cancelled.");
+  return result;
+}
+async function cancelPendingRequest({requestId}, {senderUserId}) {
+  if (!game.user.isGM || !game.users.get(senderUserId)?.isGM) return {accepted:false,reason:"Only a GM can cancel requests."};
+  const message = game.messages.get(requestId), request = validRequest(message);
+  if (message?.author?.isGM && message.getFlag(ID,"request")?.cancelled) return {accepted:true,alreadyCancelled:true};
+  if (!request) return {accepted:false,reason:"This request no longer exists."};
+  const actorIds = request.actorIds.filter(id => !isComplete(message,id));
+  if (!actorIds.length) return {accepted:false,reason:"This request has already completed."};
+  const changes = {
+    content: `<section class="ml-chat-card ml-stack"><h3>${e(requestTitle(request))} · Cancelled</h3><p>Cancelled by the GM. Earlier results remain in chat.</p></section>`,
+    [`flags.${ID}.request`]: {...request,cancelled:{actorIds,userId:senderUserId,at:Date.now()}}
+  };
+  const card = message.getFlag(CORE_ID,"rollRequest");
+  if (card) changes[`flags.${CORE_ID}.rollRequest`] = {...card, ...(card.entries
+    ? {entries:Object.fromEntries(Object.entries(card.entries).map(([key,entry])=>[key,{...entry,completed:true}]))}
+    : {completed:true})};
+  await message.update(changes);
+  return {accepted:true};
+}
 async function rollNative(actor, req, skillId, dialog) {
   const message = {create: false};
   const target = req.dc == null ? {} : {target: req.dc};
@@ -493,7 +522,7 @@ async function resolveRequest({requestId,actorId,skillId,roll:prepared,hoard}, e
   if (isComplete(message,actorId)) { scheduleRequestOutcomes(message); return {accepted:true,alreadyResolved:true}; }
   if (req.kind === "surge") {
     // Finish any interrupted earlier check before consuming this trigger's next threshold.
-    for (const pending of game.messages.filter(m=>m.author?.isGM && m.getFlag(ID,"request")?.kind === "surge" && m.getFlag(ID,"request")?.triggerId === req.triggerId && m.getFlag(ID,"request")?.actorIds.includes(actorId) && m.id !== requestId && !resultMessage(m.id,actorId)?.getFlag(ID,"surge")?.resolved)) {
+    for (const pending of game.messages.filter(m=>m.author?.isGM && m.getFlag(ID,"request")?.kind === "surge" && !m.getFlag(ID,"request")?.cancelled && m.getFlag(ID,"request")?.triggerId === req.triggerId && m.getFlag(ID,"request")?.actorIds.includes(actorId) && m.id !== requestId && !resultMessage(m.id,actorId)?.getFlag(ID,"surge")?.resolved)) {
       const previous=resultMessage(pending.id,actorId);
       if (previous?._dice3danimating) return {accepted:false,reason:"Wait for the previous Wild Magic check for this character to finish."};
       if (previous) await finishSurge(pending,actor,previous);
@@ -584,7 +613,7 @@ function decorateCoreRequest(message, html) {
     const actor = game.actors.get(entries[btn.closest("[data-ml-roll-entry]")?.dataset.mlRollEntry]?.data?.actorId), target = actor && recipient(actor);
     btn.title = target?.isGM ? "Assigned to GM" : `Assigned to ${target?.name ?? "GM"}`;
   }
-  if (validRequest(message).kind !== "delerium" || !game.user.isGM) return;
+  if (validRequest(message)?.kind !== "delerium" || !game.user.isGM) return;
   html.querySelector(".ml-core-roll-request")?.insertAdjacentHTML("beforeend", '<button type="button" class="ml-button" data-mlgm-finalize>Finalize / open search results (GM)</button>');
   html.querySelector("[data-mlgm-finalize]")?.addEventListener("click", async () => {
     try { await openSearchResults(await channel.executeAsUser("finalizeSearch", {requestId: message.id}, authority(message)?.id)); } catch (error) { ui.notifications.error(error.message); }
@@ -662,6 +691,7 @@ export function initializeRequests() {
   }
   // One GM-side queue also prevents overlapping death-save hooks and actor updates.
   channel.on("roll",resolveRequest,{serialize:`${ID}.rolls`});
+  channel.on("cancel",cancelPendingRequest,{serialize:`${ID}.rolls`});
   channel.on("placeHoardItem", async ({actorId, itemData}) => {
     if (!game.user.isGM) throw new Error("Only a GM can add treasure.");
     const actor = game.actors.get(actorId);

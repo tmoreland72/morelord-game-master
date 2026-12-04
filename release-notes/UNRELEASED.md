@@ -6,3 +6,7 @@
 - Show saved check, DC, recipients, and roll visibility as helper text on each preset card.
 
 - Move preset visibility to a top-right eye/eye-slash indicator with tooltip and accessible label.
+
+- Allow Selected tokens checks and saved token presets to target non-party characters and NPCs, including when Player Settings has no party.
+
+- Move Pending Requests to the bottom of Roll Requests and add confirmed cancellation that retires remaining chat controls while preserving earlier results.

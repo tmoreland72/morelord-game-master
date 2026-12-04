@@ -70,8 +70,8 @@ export function playerCharacterChoices(actors = []) {
 export function resolveRollActors({scope, actorId, partyIds = [], selectedActorIds = [], characterIds = []} = {}) {
   const party = [...new Set(partyIds)];
   if (scope === "tokens") {
-    const selected = [...new Set(selectedActorIds)].filter(id => party.includes(id));
-    if (!selected.length) throw new Error("Select at least one party character token.");
+    const selected = [...new Set(selectedActorIds)];
+    if (!selected.length) throw new Error("Select at least one token with an actor.");
     return selected;
   }
   if (scope === "player") return characterIds.includes(actorId) ? [actorId] : null;
@@ -79,9 +79,9 @@ export function resolveRollActors({scope, actorId, partyIds = [], selectedActorI
   return party;
 }
 
-export function buildCheckRequest({type, checkId, dc, blind, actorIds}) {
+export function buildCheckRequest({type, checkId, dc, blind, actorIds, scope}) {
   const kind = type === "ability" || type === "save" ? type : "skill";
-  const request = {kind, dc, blind: blind === true, actorIds};
+  const request = {kind, dc, blind: blind === true, actorIds, ...(scope === "tokens" ? {scope} : {})};
   if (kind === "skill") request.skill = checkId;
   else request.ability = checkId;
   return request;

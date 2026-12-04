@@ -6,7 +6,7 @@ import * as participation from "../../morelord-core/scripts/ui/actor-participati
 import * as rolls from "../../morelord-core/scripts/services/skill-roll-service.js";
 import { actorIdentity } from "../../morelord-core/scripts/ui/actor-identity.js";
 import { deleriumSearch } from "../../morelord-core/scripts/services/delerium-search.js";
-import { initializeRequests,createRequest,requestHTML,recipient,prepareRequestRoll } from "../scripts/requests.mjs";
+import { initializeRequests,createRequest,requestHTML,recipient,prepareRequestRoll,cancelRequest,validRequest } from "../scripts/requests.mjs";
 const ID="morelord-game-master";
 class Collection extends Map {get contents(){return [...this.values()];} [Symbol.iterator](){return this.values();} filter(f){return this.contents.filter(f);} find(f){return this.contents.find(f);} some(f){return this.contents.some(f);} }
 const collection=a=>new Collection(a.map(x=>[x.id,x]));
@@ -31,7 +31,7 @@ test("Core routes chat requests; all results are GM-only; racing clicks resolve 
   globalThis.canvas={scene:{id:"scene",name:"Test scene"}};
   globalThis.Roll=class {constructor(formula){this.formula=formula;this.total=dieTotal;}async evaluate(){dieCalls++;return this;}};
   globalThis.ChatMessage={getSpeaker:({actor})=>({actor:actor.id}),async create(data){const m={id:crypto.randomUUID(),author:gm,timestamp:Date.now(),...data,getFlag(ns,key){return this.flags?.[ns]?.[key];},async setFlag(ns,key,value){this.flags[ns][key]=structuredClone(value);},async update(data){for(const [path,value] of Object.entries(data)){const parts=path.split('.');let target=this;for(const part of parts.slice(0,-1))target=target[part]??={};target[parts.at(-1)]=value;}}};if(holdAnimations && data.flags?.[ID]?.result)m._dice3danimating=true;game.messages.set(m.id,m);return m;}};
-  globalThis.socketlib={registerModule:()=>({register(_name,fn){dispatch=fn;}})};
+  globalThis.socketlib={registerModule:()=>({register(_name,fn){dispatch=fn;},executeAsUser(_name,_userId,payload){return dispatch(payload);}})};
   const transport=new ContextualSocketService();transport.start();
   globalThis.MorelordCore={users:{...users,list:users.listUsers},ui:{participation,actorIdentity},rolls:{skill:rolls.rollSkill,naturalD20:rolls.extractNaturalD20},socket:transport,deleriumSearch};
   initializeRequests();
@@ -67,6 +67,13 @@ test("Core routes chat requests; all results are GM-only; racing clicks resolve 
   assert.deepEqual(summary.whisper,["gm","assistant"]);
   assert.doesNotMatch(summary.content,/Average/);
   const second={...actor,id:'second',uuid:'Actor.second',name:'Bram'};game.actors.set(second.id,second);
+  const outsider={...actor,id:'outsider',uuid:'Actor.outsider',hasPlayerOwner:false};
+  const npc={...actor,id:'npc',uuid:'Actor.npc',type:'npc',hasPlayerOwner:false};
+  game.actors.set(outsider.id,outsider);game.actors.set(npc.id,npc);
+  await assert.rejects(createRequest({kind:'skill',skill:'prc',actorIds:[outsider.id,npc.id]}),/Verify the participating/);
+  const selected=await createRequest({kind:'skill',skill:'prc',scope:'tokens',actorIds:[outsider.id,npc.id]});
+  assert.deepEqual(selected.getFlag(ID,'request').actorIds,[outsider.id,npc.id]);
+  assert.equal(selected.getFlag(ID,'request').scope,'tokens');
   const group=await createRequest({kind:'skill',skill:'prc',dc:16,actorIds:[actor.id,second.id]});
   await resolve(group,gm);
   assert.equal(game.messages.some(m=>m.getFlag(ID,'summary')?.requestId===group.id),false);
@@ -228,4 +235,20 @@ test("Core routes chat requests; all results are GM-only; racing clicks resolve 
   assert.equal(rolledOnClient.accepted,true);assert.equal(dieCalls,dieBefore);
   assert.equal(game.messages.find(m=>m.getFlag(ID,"result")?.requestId===encounterRequest.id).rolls[0].total,99);
   globalThis.Roll=PreviousRoll;
+  const cancelled=await createRequest({kind:'skill',skill:'prc',actorIds:[actor.id,second.id],blind:true});
+  await resolve(cancelled,gm);
+  const priorResult=game.messages.find(m=>m.getFlag(ID,'result')?.requestId===cancelled.id);
+  cancelled.flags['morelord-core']={rollRequest:{entries:{a:{completed:true},b:{completed:false}}}};
+  const notGM=await dispatch({namespace:ID,type:'cancel',data:{requestId:cancelled.id},context:{},senderUserId:player.id,messageId:crypto.randomUUID(),targetUserId:gm.id});
+  assert.equal(notGM.accepted,false);
+  const cancelledAck=await cancelRequest(cancelled.id);
+  const lateRoll=await dispatch({namespace:ID,type:'roll',data:{requestId:cancelled.id,actorId:second.id},context:{},senderUserId:gm.id,messageId:crypto.randomUUID(),targetUserId:gm.id});
+  await settle();
+  assert.equal(cancelledAck.accepted,true);assert.equal(lateRoll.accepted,false);
+  assert.equal(validRequest(cancelled),null);
+  assert.deepEqual(cancelled.getFlag(ID,'request').cancelled.actorIds,[second.id]);
+  assert.ok(Object.values(cancelled.getFlag('morelord-core','rollRequest').entries).every(entry=>entry.completed));
+  assert.match(cancelled.content,/Cancelled/);assert.doesNotMatch(cancelled.content,/>Roll</);
+  assert.equal(game.messages.get(priorResult.id),priorResult);
+  assert.equal((await cancelRequest(cancelled.id)).alreadyCancelled,true);
 });
