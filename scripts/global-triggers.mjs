@@ -1,3 +1,4 @@
+import {applyReviewedTriggerRepair} from './integration-health.mjs';
 import {ID} from './core.mjs';
 import {core,activeGM} from './requests.mjs';
 import {migrateTriggerMacros} from './trigger-catalog.mjs';
@@ -17,6 +18,8 @@ export function saveGlobalTriggers(triggers) {
   return channel.executeAsUser('saveGlobalTriggers', {triggers}, activeGM()?.id);
 }
 
+export function repairGlobalTrigger(payload){return channel.executeAsUser('repairGlobalTrigger',payload,game.user.id);}
+
 export async function initializeGlobalTriggers() {
   channel = core().socket.createChannel(`${ID}-global-triggers`);
   channel.on('saveGlobalTriggers', ({triggers}, execution) => {
@@ -31,6 +34,19 @@ export async function initializeGlobalTriggers() {
       return triggers;
     });
     return queue;
+  });
+  channel.on('repairGlobalTrigger',(payload,execution)=>{
+    if(!game.user.isGM||!game.users.get(execution.senderUserId)?.isGM)throw Error('Only GMs can repair global triggers.');
+    queue=queue.catch(()=>{}).then(async()=>{
+      const board=game.settings.get(ID,'board'),trigger=board.triggers?.find(trigger=>trigger.id===payload.target?.recordId);
+      const repaired=await applyReviewedTriggerRepair(trigger,payload);
+      const fresh=foundry.utils.deepClone(game.settings.get(ID,'board'));
+      if(JSON.stringify(fresh.triggers?.find(entry=>entry.id===payload.target.recordId))!==payload.expected)throw Error('The trigger changed since this review. Scan again.');
+      const triggers=repaired?fresh.triggers.map(entry=>entry.id===repaired.id?repaired:entry):fresh.triggers.filter(entry=>entry.id!==payload.target.recordId);
+      await write(triggers);
+      const latest=foundry.utils.deepClone(game.settings.get(ID,'board'));latest.triggers=triggers;await game.settings.set(ID,'board',latest);
+      return {action:payload.action,recordLabel:trigger.name};
+    });return queue;
   });
   // Every GM loads the catalog; another connected GM may still have an older client.
   if (!game.user.isGM) return;

@@ -1,7 +1,8 @@
+import {createGameMasterHealth} from './integration-health.mjs';
 import {initializeAmmoTracking} from './ammo-recovery.mjs';
 import {initializeTriggerMacros,replacePastedTriggerMacros,triggerStatus,triggerMacroUuid} from './trigger-macros.mjs';
 import {rollOfFate} from './roll-of-fate.mjs';
-import {initializeGlobalTriggers,saveGlobalTriggers} from "./global-triggers.mjs";
+import {initializeGlobalTriggers,saveGlobalTriggers,repairGlobalTrigger} from "./global-triggers.mjs";
 import {clockInterval,initializeDeferredClockSettlement} from "./world-clock.mjs";
 import {initializeTriggers,installTrigger,luckyFindWorldTable} from "./triggers.mjs";
 import { ID, escapeHTML as e } from "./core.mjs";
@@ -113,7 +114,7 @@ Hooks.once("ready", async () => {
       resolve: uuid => fromUuid(uuid)
     });
   } catch (error) { console.error(`${ID} | Could not run macros on load.`, error); }
-  game.modules.get(ID).api = { toggle, requestCheck, requestEncounter:encounter, requestDeathSave:() => requestCheck({kind:"death",...state?.last.death}), rollOfFate, addTrigger, installTrigger, debugDrakkenheimCheat };
+  game.modules.get(ID).api = { integrationHealth:createGameMasterHealth({updateBoard:change=>persist(change),repairTrigger:repairGlobalTrigger,deathActors:()=>partyActorIds().map(id=>game.actors.get(id)).filter(Boolean),openRequests:()=>{toggle(true);tab='rolls';render();},openTriggers:id=>{toggle(true);tab='triggers';render();requestAnimationFrame(()=>{const card=[...root.querySelectorAll("[data-health-trigger]")].find(element=>element.dataset.healthTrigger===id);card?.scrollIntoView({block:'center'});});}}),toggle, requestCheck, requestEncounter:encounter, requestDeathSave:() => requestCheck({kind:"death",...state?.last.death}), rollOfFate, addTrigger, installTrigger, debugDrakkenheimCheat };
   initializeDeferredClockSettlement(() => (game.settings.get(ID,'board').triggers ?? []).some(t => t.kind === 'world-clock' && t.enabled && triggerStatus(t.id) === 'Running'));
   try { initializeRequests(); initializeBulkCoins(partyActorIds); initializeBulkActions(partyActorIds); initializeAmmoTracking(); await initializeGlobalTriggers(); initializeTriggers(); await replacePastedTriggerMacros(); await initializeTriggerMacros(); await core().compendiums?.organize([{collection:`${ID}.macros`,label:"Game Master Macros"},{collection:`${ID}.roll-tables`,label:"Game Master Roll Tables"}],["Morelord Gaming","Game Master"]); } catch(error) { ui.notifications.error(error.message); return; }
   core().ui.documentation.register({id:ID,title:'Morelord Game Master',icon:'fa-solid fa-dice-d20',source:'modules/morelord-game-master/README.md'});
@@ -1265,7 +1266,7 @@ function triggerCards() {
     const running = Boolean(trigger.enabled);
     const name = trigger.name ?? "";
     const scope = triggerScope(trigger) ?? "";
-    return `<article class="ml-card gm-trigger-card"><header class="gm-trigger-header"><strong class="gm-trigger-name" title="${e(name)}">${e(name)}</strong><span class="gm-trigger-scope" title="${e(scope)}">${e(scope)}</span><span class="ml-status gm-trigger-status" data-tone="${running ? "success" : "muted"}" role="img" title="${e(status)}" aria-label="${e(status)}"><i class="fa-solid ${running ? "fa-circle-check" : "fa-circle-pause"}" aria-hidden="true"></i></span><button type="button" class="ml-icon-button gm-row-action" data-action="trigger-toggle" data-id="${e(trigger.id)}" aria-pressed="${running}" title="${running ? "Pause trigger" : "Enable trigger"}" aria-label="${running ? "Pause trigger" : "Enable trigger"}"><i class="fa-solid ${running ? "fa-pause" : "fa-play"}" aria-hidden="true"></i></button></header><dl class="gm-trigger-rule"><div><dt>When</dt><dd>${e(triggerWhen(trigger))}</dd></div><div><dt>Then</dt><dd>${e(triggerThen(trigger))}</dd></div></dl></article>`;
+    return `<article class="ml-card gm-trigger-card" data-health-trigger="${e(trigger.id)}"><header class="gm-trigger-header"><strong class="gm-trigger-name" title="${e(name)}">${e(name)}</strong><span class="gm-trigger-scope" title="${e(scope)}">${e(scope)}</span><span class="ml-status gm-trigger-status" data-tone="${running ? "success" : "muted"}" role="img" title="${e(status)}" aria-label="${e(status)}"><i class="fa-solid ${running ? "fa-circle-check" : "fa-circle-pause"}" aria-hidden="true"></i></span><button type="button" class="ml-icon-button gm-row-action" data-action="trigger-toggle" data-id="${e(trigger.id)}" aria-pressed="${running}" title="${running ? "Pause trigger" : "Enable trigger"}" aria-label="${running ? "Pause trigger" : "Enable trigger"}"><i class="fa-solid ${running ? "fa-pause" : "fa-play"}" aria-hidden="true"></i></button></header><dl class="gm-trigger-rule"><div><dt>When</dt><dd>${e(triggerWhen(trigger))}</dd></div><div><dt>Then</dt><dd>${e(triggerThen(trigger))}</dd></div></dl></article>`;
   }).join("");
 }
 

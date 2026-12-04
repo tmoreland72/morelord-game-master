@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initializeGlobalTriggers,saveGlobalTriggers} from '../scripts/global-triggers.mjs';
+import {initializeGlobalTriggers,saveGlobalTriggers,repairGlobalTrigger} from '../scripts/global-triggers.mjs';
 
 test('global triggers populate new worlds for every GM, repair empty catalogs, and reject player writes',async()=>{
   let file,board={saved:[{id:'local-roll'}],last:{die:8},triggers:[{id:'legacy',kind:'world-clock',enabled:true}]};
@@ -20,6 +20,12 @@ test('global triggers populate new worlds for every GM, repair empty catalogs, a
     await saveGlobalTriggers([]);assert.deepEqual(file.triggers,[]);
     await initializeGlobalTriggers();assert.equal(board.triggers.length,9);assert.ok(board.triggers.every(t=>!t.enabled));
     game.user=player;assert.throws(()=>saveGlobalTriggers([{id:'unauthorized'}]),/Only GMs/);assert.equal(file.triggers.length,9);
+    game.user=gm;const kept=structuredClone(file.triggers),fixture={id:'repair-fixture',name:'Missing table',kind:'critical-hit',enabled:true,tableUuid:'RollTable.missing',tableId:'missing',sourceWorld:game.world.id,extra:{keep:true}};
+    game.modules.get('morelord-core').api={health:{requireMissing:async()=>{}}};await saveGlobalTriggers([...kept,fixture]);
+    const payload={target:{recordId:fixture.id,uuid:fixture.tableUuid},expected:JSON.stringify(fixture),action:'disable'};
+    await repairGlobalTrigger(payload);assert.equal(file.triggers.find(t=>t.id===fixture.id).enabled,false);assert.deepEqual(board.triggers.find(t=>t.id===fixture.id).extra,{keep:true});assert.equal(file.triggers.length,kept.length+1);
+    await assert.rejects(repairGlobalTrigger(payload),/changed/);assert.equal(file.triggers.length,kept.length+1);
+    await saveGlobalTriggers(kept);
     const secondGM={id:'second-gm',isGM:true,active:true};game.users.set(secondGM.id,secondGM);game.user=secondGM;board={triggers:[]};
     await initializeGlobalTriggers();assert.equal(board.triggers.length,9);assert.ok(board.triggers.every(t=>!t.enabled));
     game.user=gm;file={version:1,macroMigration:1,triggers:[{id:'volatile-magic',kind:'volatile',enabled:false}]};await initializeGlobalTriggers();assert.equal(file.triggers.length,9);assert.ok(file.triggers.every(t=>!t.enabled));

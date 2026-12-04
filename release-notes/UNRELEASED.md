@@ -13,3 +13,4 @@
 
 - Use Core compact section labels for saved and pending roll requests.
 - Restore Open Chat Request cards visibly above the tray, including off-screen or minimized popouts, using the shared Core opener.
+- Add Core health review for remembered characters and global trigger table bindings; persist trigger fixes to the shared catalog and retain results.
