@@ -39,7 +39,7 @@ const deleteButton = (action, id, name) => `<button type="button" class="ml-icon
 const soundRow = inner => `<div class="gm-sound-row">${inner}</div>`;
 const savedButton = (action, name, id, remove) => soundRow(`${button(action,name,id,`title="${e(name)}"`)}${deleteButton(remove,id,name)}`);
 const option = (id, name, selected) => `<option value="${e(id)}" ${id === selected ? "selected" : ""}>${e(name)}</option>`;
-const column = (title, body, cls = "") => `<div class="ml-stack gm-column ${cls}" data-gap="4"><strong class="gm-section-heading">${e(title)}</strong>${body}</div>`;
+const column = (title, body, cls = "") => `<div class="ml-stack gm-column ${cls}" data-gap="4"><strong class="ml-section-label">${e(title)}</strong>${body}</div>`;
 const label = (name, content) => `<label class="gm-field"><span>${e(name)}</span>${content}</label>`;
 const inlineField = (name, content) => `<label class="gm-inline"><span>${e(name)}</span>${content}</label>`;
 const requestButton = (action, id, name, extra = "") => `<button type="button" class="ml-icon-button gm-row-action" data-action="${action}" data-id="${e(id)}" title="${e(name)}" aria-label="${e(name)}" ${extra}><i class="fa-solid fa-dice-d20" aria-hidden="true"></i></button>`;
@@ -324,7 +324,7 @@ function checkBuilder() {
 function rollPresets() {
   const presets = (state.saved ?? []).filter(entry => entry.type === "check");
   if (!presets.length) return "";
-  return `<section class="ml-card ml-stack" data-ml-game-master-roll-presets><h3>Saved Roll Requests</h3><div class="ml-grid ml-game-master-preset-grid">${presets.map(preset => `<article class="ml-card ml-stack" data-preset-id="${e(preset.id)}"><header class="ml-game-master-preset-heading"><strong class="ml-card__body">${e(preset.name)}</strong><span class="ml-status" data-tone="muted" role="img" tabindex="0" aria-label="${preset.config.blind === true ? "Blind roll" : "Public roll"}" data-tooltip="${preset.config.blind === true ? "Blind roll" : "Public roll"}"><i class="fa-solid ${preset.config.blind === true ? "fa-eye-slash" : "fa-eye"}" aria-hidden="true"></i></span></header>${presetSummary(preset.config)}<div class="ml-actions ml-card__footer">${requestButton("roll-check-preset", preset.id, `Roll ${preset.name}`)}${deleteButton("delete-check-preset", preset.id, preset.name)}</div></article>`).join("")}</div></section>`;
+  return `<section class="ml-card ml-stack" data-ml-game-master-roll-presets><strong class="ml-section-label">Saved Roll Requests</strong><div class="ml-grid ml-game-master-preset-grid">${presets.map(preset => `<article class="ml-card ml-stack" data-preset-id="${e(preset.id)}"><header class="ml-game-master-preset-heading"><strong class="ml-card__body">${e(preset.name)}</strong><span class="ml-status" data-tone="muted" role="img" tabindex="0" aria-label="${preset.config.blind === true ? "Blind roll" : "Public roll"}" data-tooltip="${preset.config.blind === true ? "Blind roll" : "Public roll"}"><i class="fa-solid ${preset.config.blind === true ? "fa-eye-slash" : "fa-eye"}" aria-hidden="true"></i></span></header>${presetSummary(preset.config)}<div class="ml-actions ml-card__footer">${requestButton("roll-check-preset", preset.id, `Roll ${preset.name}`)}${deleteButton("delete-check-preset", preset.id, preset.name)}</div></article>`).join("")}</div></section>`;
 }
 function presetSummary(config) {
   const checkLabel = checkChoices(config.checkType, catalogs()).find(choice => choice.id === config.checkId)?.label;
@@ -335,18 +335,15 @@ function presetSummary(config) {
 }
 function pendingRequests() {
   const pending = pendingRollRequests(game.messages, {getRequest: validRequest, isComplete});
-  if (!pending.length) return '<section class="ml-card ml-stack" data-ml-game-master-pending><h3>Pending Requests</h3><p class="ml-empty-state">No pending requests.</p></section>';
-  return `<section class="ml-card ml-stack" data-ml-game-master-pending><h3>Pending Requests</h3>${pending.map(({message, request, actorIds}) => `<article class="ml-card ml-stack" data-pending-request="${e(message.id)}"><div class="ml-item-row"><div class="ml-stack"><strong>${e(requestTitle(request))}</strong><small>${actorIds.length} of ${request.actorIds.length} awaiting a roll</small></div><button type="button" class="ml-icon-button" data-action="open-pending-request" data-id="${e(message.id)}" aria-label="Open Chat Request" data-tooltip="Open Chat Request"><i class="fa-solid fa-comments" aria-hidden="true"></i></button><button type="button" class="ml-icon-button" data-action="cancel-pending-request" data-id="${e(message.id)}" aria-label="Cancel request" data-tooltip="Cancel request"><i class="fa-solid fa-ban" aria-hidden="true"></i></button></div>${actorIds.map(actorId => `<div class="ml-item-row"><div class="ml-stack"><span>${e(game.actors.get(actorId)?.name ?? "Missing character")}</span></div><button type="button" class="ml-icon-button" data-action="roll-pending-request" data-id="${e(message.id)}" data-actor-id="${e(actorId)}" aria-label="Roll for ${e(game.actors.get(actorId)?.name ?? "missing character")}" data-tooltip="${e(game.actors.get(actorId) ? `Roll for ${game.actors.get(actorId).name}` : "Character unavailable.\nThis actor no longer exists.")}" ${game.actors.get(actorId) ? "" : "disabled"}><i class="fa-solid fa-dice-d20" aria-hidden="true"></i></button></div>`).join("")}</article>`).join("")}</section>`;
+  if (!pending.length) return '<section class="ml-card ml-stack" data-ml-game-master-pending><strong class="ml-section-label">Pending Requests</strong><p class="ml-empty-state">No pending requests.</p></section>';
+  return `<section class="ml-card ml-stack" data-ml-game-master-pending><strong class="ml-section-label">Pending Requests</strong>${pending.map(({message, request, actorIds}) => `<article class="ml-card ml-stack" data-pending-request="${e(message.id)}"><div class="ml-item-row"><div class="ml-stack"><strong>${e(requestTitle(request))}</strong><small>${actorIds.length} of ${request.actorIds.length} awaiting a roll</small></div><button type="button" class="ml-icon-button" data-action="open-pending-request" data-id="${e(message.id)}" aria-label="Open Chat Request" data-tooltip="Open Chat Request"><i class="fa-solid fa-comments" aria-hidden="true"></i></button><button type="button" class="ml-icon-button" data-action="cancel-pending-request" data-id="${e(message.id)}" aria-label="Cancel request" data-tooltip="Cancel request"><i class="fa-solid fa-ban" aria-hidden="true"></i></button></div>${actorIds.map(actorId => `<div class="ml-item-row"><div class="ml-stack"><span>${e(game.actors.get(actorId)?.name ?? "Missing character")}</span></div><button type="button" class="ml-icon-button" data-action="roll-pending-request" data-id="${e(message.id)}" data-actor-id="${e(actorId)}" aria-label="Roll for ${e(game.actors.get(actorId)?.name ?? "missing character")}" data-tooltip="${e(game.actors.get(actorId) ? `Roll for ${game.actors.get(actorId).name}` : "Character unavailable.\nThis actor no longer exists.")}" ${game.actors.get(actorId) ? "" : "disabled"}><i class="fa-solid fa-dice-d20" aria-hidden="true"></i></button></div>`).join("")}</article>`).join("")}</section>`;
 }
 async function openPendingRequest(id, actorId) {
   const message = game.messages.get(id), request = validRequest(message);
   if (!request) throw Error("This chat request no longer exists.");
   if (actorId && (!request.actorIds.includes(actorId) || isComplete(message, actorId))) return;
-  const Popout = foundry.applications.sidebar.apps.ChatPopout;
-  const popout = Object.values(message.apps ?? {}).find(app => app instanceof Popout)
-    ?? new Popout({message, classes: ["ml-window", "chat-popout", "themed"]});
-  await popout.render({force: true});
-  popout.element.querySelector(".window-content")?.classList.add("ml-app", "ml-app-shell");
+  if(typeof core().ui.openChatMessage!=='function')throw Error('Update Morelord Core to open pending chat requests.');
+  const popout=await core().ui.openChatMessage(message);
   if (!actorId) return;
   const entryKey = Object.entries(message.getFlag("morelord-core", "rollRequest")?.entries ?? {})
     .find(([, entry]) => entry.data?.actorId === actorId || entry.actorUuid === game.actors.get(actorId)?.uuid)?.[0];
@@ -1111,10 +1108,10 @@ function actorChoiceGrid(actorIds, single = false) {
   }).join("")}</div>`;
 }
 function partySettings() {
-  return `<section class="ml-section gm-party"><p>Characters included in party roll requests and bulk operations.</p><strong class="gm-section-heading">Verify characters</strong>${actorChoiceGrid(partyActorIds())}</section>`;
+  return `<section class="ml-section gm-party"><p>Characters included in party roll requests and bulk operations.</p><strong class="ml-section-label">Verify characters</strong>${actorChoiceGrid(partyActorIds())}</section>`;
 }
 function characterChoices(actorIds, single = false) {
-  return `<section class="ml-stack" data-gap="3"><strong class="gm-section-heading">Verify characters</strong>${actorChoiceGrid(actorIds, single)}</section>`;
+  return `<section class="ml-stack" data-gap="3"><strong class="ml-section-label">Verify characters</strong>${actorChoiceGrid(actorIds, single)}</section>`;
 }
 function selectedActors(data) { return core().ui.participation.selectedCharacterUuids(data).map(uuid => uuid.split(".").at(-1)); }
 async function verifyCharacters(actorIds,{single=false,title="Verify characters"}={}) {

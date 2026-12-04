@@ -35,6 +35,7 @@ export async function verifyRollPresets({onRendered=async()=>{}}={}) {
     await wait(()=>document.querySelector(`[data-preset-id="${preset.id}"]`),'preset row');
     const section=document.querySelector('[data-ml-game-master-roll-presets]');
     assert(section.previousElementSibling.classList.contains('gm-builder-card'),'Presets appear immediately below the builder.');
+    assert(section.querySelector('strong.ml-section-label')?.textContent==='Saved Roll Requests','Saved presets use the Core compact section-label component.');
     const card=section.querySelector('[data-preset-id]');
     assert(card.matches('article.ml-card')&&getComputedStyle(card.parentElement).display==='grid','Saved presets use Core cards in a responsive grid.');
     const summary=card.querySelector('[data-ml-game-master-preset-summary]')?.textContent;
@@ -51,6 +52,14 @@ export async function verifyRollPresets({onRendered=async()=>{}}={}) {
     click(`[data-action="open-pending-request"][data-id="${message.id}"]`);
     await wait(()=>Object.values(message.apps??{}).some(app=>app.element?.isConnected),'existing chat popout');
     assert(game.messages.filter(m=>m.getFlag(ID,'request')?.actorIds?.includes(actor.id)).length===1,'Open Chat Request creates no new request.');
+    let popout=Object.values(message.apps??{}).find(app=>app.element?.isConnected);
+    assert(popout.element.textContent.includes(name),'Open Chat Request displays the requested character.');
+    await popout.minimize();popout.setPosition({left:innerWidth+100,top:innerHeight+100});
+    click(`[data-action="open-pending-request"][data-id="${message.id}"]`);
+    await wait(()=>{popout=Object.values(message.apps??{}).find(app=>app.element?.isConnected);if(!popout)return false;const rect=popout.element.getBoundingClientRect();return rect.left>=0&&rect.top>=0&&rect.right<=innerWidth&&rect.bottom<=innerHeight&&rect.height>100;},'pending chat restored on-screen');
+    const rect=popout.element.getBoundingClientRect(),point=document.elementFromPoint(rect.left+rect.width/2,rect.top+Math.min(60,rect.height/2));
+    assert(point&&popout.element.contains(point),'Pending request is visible above the Game Master tray.');
+    assert(document.querySelector('[data-ml-game-master-pending] strong.ml-section-label')?.textContent==='Pending Requests','Pending requests use the Core compact section-label component.');
     for(const app of Object.values(message.apps??{}))await app.close();
     const currentBoard=structuredClone(game.settings.get(ID,'board'));
     await game.settings.set(ID,'board',{...currentBoard,saved:[...currentBoard.saved,...['Travel Perception','Fear Save','A longer saved preset name that wraps inside its compact card'].map((name,index)=>({...preset,id:preset.id+'-layout-'+index,name,config:{...preset.config,blind:index%2!==0}}))]});

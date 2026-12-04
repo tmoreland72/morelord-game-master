@@ -29,7 +29,6 @@ body.mlgm-open #hotbar { display:none!important; }
 #mlgm .gm-columns { align-items:start; }
 #mlgm .gm-specialty-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--ml-space-4); min-width:0; align-items:stretch; }
 #mlgm .gm-builder-card { min-width:0; }
-#mlgm .gm-section-heading, .ml-window .gm-section-heading { margin:0; color:inherit; font:inherit; font-weight:var(--ml-font-weight-bold, 700); }
 #mlgm .gm-specialty-card { display:flex; flex-direction:column; justify-content:flex-start; gap:var(--ml-space-3); height:auto; min-width:0; align-self:stretch; }
 #mlgm .gm-specialty-title { margin:0; }
 #mlgm .gm-specialty-row { display:flex; flex-flow:row nowrap; align-items:flex-end; justify-content:flex-start; gap:var(--ml-space-2); min-width:max-content; margin:0; }
