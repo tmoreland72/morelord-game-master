@@ -2,6 +2,8 @@
 
 ## 0.6.0
 
+### Improvements
+
 ### What Changed
 
 - Save named roll-request presets from the check builder and run or delete them from compact responsive cards in Saved Roll Requests.
