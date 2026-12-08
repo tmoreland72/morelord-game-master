@@ -1,3 +1,6 @@
+import {mountSituations, handleSituationAction} from './situations-panel.mjs';
+import {SituationsApp} from "./situations-app.mjs";
+import {initializeSituations, situationList, situationCoins, SITUATIONS} from "./situations.mjs";
 import {createGameMasterHealth} from './integration-health.mjs';
 import {initializeAmmoTracking} from './ammo-recovery.mjs';
 import {initializeTriggerMacros,replacePastedTriggerMacros,triggerStatus,triggerMacroUuid} from './trigger-macros.mjs';
@@ -25,7 +28,8 @@ import {bindVisibleSortables} from './tray-sort.mjs';
 import {saveRollPreset, rollPresetSummary} from './roll-presets.mjs';
 import {pendingRollRequests} from './pending-requests.mjs';
 
-const tabs = { rolls: "Roll Requests", bulk: "Bulk Actions", macros: "Macros", sound: "Sound", triggers: "Triggers", cheat: "Cheat Sheet", settings: "GM Settings", party: "Player Settings" };
+const tabs = { rolls: "Roll Requests", situations: "Situations", bulk: "Bulk Actions", macros: "Macros", sound: "Sound", triggers: "Triggers", cheat: "Cheat Sheet", settings: "GM Settings", party: "Player Settings" };
+let popoutApp, popoutOpening=false;
 let root, open = false, tab = "rolls", state, saving = Promise.resolve();
 let terrainOptions = [];
 let settingTrackVolumes = false;
@@ -81,11 +85,12 @@ function persist(change) {
   return saving;
 }
 async function form(title, content, actions = [["ok", "Save"]], {modal = true, validate} = {}) {
-  return openDialog({modal, title, content, actions, validate, id:`${ID}-${title.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/-$/,"")}`, width: /Ambience|Verify/i.test(title) ? 560 : /Trigger Character|Trigger Action|settings/i.test(title) ? 480 : 400});
+  return openDialog({renderOptions:core().ui.hostWindowOptions(root),modal, title, content, actions, validate, id:`${ID}-${title.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/-$/,"")}`, width: /Ambience|Verify/i.test(title) ? 560 : /Trigger Character|Trigger Action|settings/i.test(title) ? 480 : 400});
 }
 
 Hooks.once("init", () => {
   registerRequestRenderers();
+  game.settings.register(ID, SITUATIONS, {scope: "world", config: false, restricted: true, type: Array, default: []});
   class GameMasterSettings extends foundry.applications.api.ApplicationV2 {
     render() { settings().catch(fail); return this; }
   }
@@ -115,6 +120,36 @@ Hooks.once("ready", async () => {
     });
   } catch (error) { console.error(`${ID} | Could not run macros on load.`, error); }
   game.modules.get(ID).api = { integrationHealth:createGameMasterHealth({updateBoard:change=>persist(change),repairTrigger:repairGlobalTrigger,deathActors:()=>partyActorIds().map(id=>game.actors.get(id)).filter(Boolean),openRequests:()=>{toggle(true);tab='rolls';render();},openTriggers:id=>{toggle(true);tab='triggers';render();requestAnimationFrame(()=>{const card=[...root.querySelectorAll("[data-health-trigger]")].find(element=>element.dataset.healthTrigger===id);card?.scrollIntoView({block:'center'});});}}),toggle, requestCheck, requestEncounter:encounter, requestDeathSave:() => requestCheck({kind:"death",...state?.last.death}), rollOfFate, addTrigger, installTrigger, debugDrakkenheimCheat };
+  game.modules.get(ID).api.popOut = () => act("popout-panel");
+  initializeSituations();
+  game.modules.get(ID).api.sounds = {
+    list: kind => (game.settings.get(ID, 'board').saved ?? []).filter(entry => entry.type === (kind === 'music' ? 'playlist' : kind === 'ambience' ? 'ambience' : '')).map(entry => ({id: entry.id, name: savedName(entry.type, entry.config)})),
+    play: (id, kind) => {
+      gm();
+      const entry = (game.settings.get(ID, 'board').saved ?? []).find(entry => entry.id === id && entry.type === (kind === 'music' ? 'playlist' : kind === 'ambience' ? 'ambience' : ''));
+      if (!entry) throw Error('The saved Sound tab preset is unavailable.');
+      return run(entry.type, entry.config);
+    }
+  };
+  game.modules.get(ID).api.openSituations = id => {
+    toggle(true); tab = 'situations'; render();
+    const section = [...root.querySelectorAll('[data-situation-id]')].find(element => element.dataset.situationId === id);
+    if (section) {section.open = true; section.scrollIntoView({block: 'nearest'});}
+    return root;
+  };
+  game.modules.get(ID).api.editSituation = id => {
+    const app = new SituationsApp(), row = situationList().find(row => row.id === id);
+    if (row) {app.original = row; app.draft = structuredClone(row); app.draft.coins = situationCoins(row); app.draft.gold = 0;}
+    return app.render({force: true,...core().ui.hostWindowOptions(root)});
+  };
+  game.modules.get(ID).api.partyOverview = ({actors, user}) => {
+    const allowed = new Set(actors.map(actor => actor.id));
+    const history = situationList().flatMap(row => (row.awards ?? []).filter(award => actors.some(actor => actor.uuid === award.actorUuid)).map(award => ({
+      id: `${row.id}:${award.actorUuid}`, at: award.at, name: user.isGM ? row.name : 'Situation rewards', detail: `${award.actorName} · ${award.status === 'awarded' ? 'Rewards received' : 'Reward delivery needs review'}`,
+      openLabel: user.isGM ? 'Open Situation' : 'Open Character', open: () => user.isGM ? game.modules.get(ID).api.openSituations(row.id) : game.actors.get(award.actorUuid.split('.').at(-1))?.sheet.render(true)
+    })));
+    return {history, activities: pendingRollRequests([...game.messages].filter(message => message.isContentVisible), {getRequest: validRequest, isComplete}).filter(({actorIds}) => actorIds.some(id => allowed.has(id))).map(({message, request}) => ({name: requestTitle(request), detail: "Pending roll request", openLabel: "Open Request", open: () => core().ui.openChatMessage(message)}))};
+  };
   initializeDeferredClockSettlement(() => (game.settings.get(ID,'board').triggers ?? []).some(t => t.kind === 'world-clock' && t.enabled && triggerStatus(t.id) === 'Running'));
   try { initializeRequests(); initializeBulkCoins(partyActorIds); initializeBulkActions(partyActorIds); initializeAmmoTracking(); await initializeGlobalTriggers(); initializeTriggers(); await replacePastedTriggerMacros(); await initializeTriggerMacros(); await core().compendiums?.organize([{collection:`${ID}.macros`,label:"Game Master Macros"},{collection:`${ID}.roll-tables`,label:"Game Master Roll Tables"}],["Morelord Gaming","Game Master"]); } catch(error) { ui.notifications.error(error.message); return; }
   core().ui.documentation.register({id:ID,title:'Morelord Game Master',icon:'fa-solid fa-dice-d20',source:'modules/morelord-game-master/README.md'});
@@ -131,8 +166,8 @@ Hooks.once("ready", async () => {
     trayPointer++;
     let held = true;
     const release = () => { if (!held) return; held = false; trayPointer--; };
-    window.addEventListener("pointercancel", release, {once: true, capture: true});
-    window.addEventListener("pointerup", () => setTimeout(release, 0), {once: true, capture: true});
+    root.ownerDocument.defaultView.addEventListener("pointercancel", release, {once: true, capture: true});
+    root.ownerDocument.defaultView.addEventListener("pointerup", () => setTimeout(release, 0), {once: true, capture: true});
   }, true);
   root.addEventListener("click", event => {
     const target = event.target.closest("[data-action]");
@@ -192,6 +227,7 @@ Hooks.once("ready", async () => {
 
 function toggle(value = !open, {focus = true} = {}) {
   if (!game.user?.isGM || !root) return;
+  if(popoutApp){if(value===false)return popoutApp.close();popoutApp.element.ownerDocument.defaultView.focus();return;}
   open = Boolean(value); document.body.classList.toggle("mlgm-open", open); render();
   if (focus) root.querySelector(open ? "[role=tab][aria-selected=true]" : ".gm-handle")?.focus();
 }
@@ -209,7 +245,7 @@ function savedName(type,config) {
 }
 function controlKey(el) {
   if (el.id) return `#${el.id}`;
-  const card = el.closest("[data-roll-card]")?.dataset.rollCard ?? "";
+  const card = el.closest("[data-roll-card]")?.dataset.rollCard ?? el.closest("[data-situation-card]")?.dataset.situationCard ?? "";
   if (el.dataset.sound) return `sound:${el.dataset.playlist}:${el.dataset.sound}`;
   return `${card}:${el.name}:${el.type === "radio" || el.type === "checkbox" ? el.value : ""}`;
 }
@@ -248,10 +284,11 @@ function render() {
   rememberCheatSheet(root);
   const tabLabel = id => id === "cheat" ? cheatText("tab") : tabs[id];
   root.innerHTML = `<button type="button" data-action="toggle" class="ml-tray-handle gm-handle" aria-expanded="${open}" aria-controls="mlgm-tray" title="${open ? "Close" : "Open"} Game Master"><i class="fa-solid fa-chevron-${open ? "down" : "up"}" aria-hidden="true"></i><span>Game Master</span></button>
-    <section id="mlgm-tray" class="window-content gm-tray" ${open ? "" : "hidden"}><div class="ml-app ml-app-shell"><header class="ml-hero"><i class="fa-solid fa-dice-d20 ml-hero__icon" aria-hidden="true"></i><div class="ml-hero__body"><h1>Morelord Game Master</h1><p>Your table, within reach.</p></div><div class="ml-actions">${button("documentation", "Documentation")}</div></header>
+    <section id="mlgm-tray" class="window-content gm-tray" ${open ? "" : "hidden"}><div class="ml-app ml-app-shell"><header class="ml-hero"><i class="fa-solid fa-dice-d20 ml-hero__icon" aria-hidden="true"></i><div class="ml-hero__body"><h1>Morelord Game Master</h1><p>Your table, within reach.</p></div><div class="ml-actions"><button type="button" class="ml-icon-button" data-action="documentation" aria-label="Documentation" title="Documentation"><i class="fa-solid fa-book-open" aria-hidden="true"></i></button><button type="button" class="ml-icon-button" data-action="${popoutApp ? "dock-panel" : "popout-panel"}" aria-label="${popoutApp ? "Dock in Foundry" : "Pop Out"}" title="${popoutApp ? "Dock in Foundry" : "Pop Out"}"><i class="fa-solid ${popoutApp ? "fa-arrow-down-to-square" : "fa-arrow-up-right-from-square"}" aria-hidden="true"></i></button></div></header>
 
     <nav class="ml-tabs ml-compact" role="tablist" aria-label="Game Master tools">${Object.keys(tabs).map(id => `<a data-action="tab" data-id="${id}" id="mlgm-tab-${id}" role="tab" tabindex="${tab === id ? 0 : -1}" aria-selected="${tab === id}" aria-controls="mlgm-panel">${e(tabLabel(id))}</a>`).join("")}</nav>
-    <section id="mlgm-panel" class="${tab === "sound" ? "ml-surface " : ""}ml-grid ml-compact gm-columns" data-columns="${["triggers","macros","bulk","party","rolls","settings","cheat"].includes(tab) ? "1" : "3"}" role="tabpanel" aria-labelledby="mlgm-tab-${tab}">${content()}</section></div></section>`;
+    <section id="mlgm-panel" class="${tab === "sound" ? "ml-surface " : ""}ml-grid ml-compact gm-columns" data-columns="${["situations","triggers","macros","bulk","party","rolls","settings","cheat"].includes(tab) ? "1" : "3"}" role="tabpanel" aria-labelledby="mlgm-tab-${tab}">${content()}</section></div></section>`;
+  mountSituations(root);
   restoreControls(root, controls);
   syncCharacterField(root.querySelector('[data-roll-card="check"]'));
   syncUndoButton();
@@ -274,6 +311,7 @@ function syncUndoButton() {
   }
 }
 function content() {
+  if (tab === "situations") return `<section class="ml-stack"><div class="ml-actions">${button("situation-new", "New Situation")}</div><div class="ml-stack" data-ml-game-master-situations-list></div></section>`;
   if (tab === "rolls") return `<div class="ml-stack gm-request-rows" data-gap="4">${checkBuilder()}${rollPresets()}${specialtyGrid()}${pendingRequests()}</div>`;
   if (tab === "bulk") { const last = state?.last ?? {}; return bulkPanel({actorIds: partyActorIds(), coins: last.bulkCoins, coinAction: last.bulkCoinAction, xp: last.bulkXp, xpAction: last.bulkXpAction, inspiration: last.bulkInspiration, tokenScope: last.bulkTokenScope, sceneTokens: last.sceneTokens, busy: bulkBusy, undo: readBulkUndo(), cards: readLayout("bulk")}); }
   if (tab === "party") return partySettings();
@@ -344,7 +382,7 @@ async function openPendingRequest(id, actorId) {
   if (!request) throw Error("This chat request no longer exists.");
   if (actorId && (!request.actorIds.includes(actorId) || isComplete(message, actorId))) return;
   if(typeof core().ui.openChatMessage!=='function')throw Error('Update Morelord Core to open pending chat requests.');
-  const popout=await core().ui.openChatMessage(message);
+  const popout=await core().ui.openChatMessage(message,core().ui.hostWindowOptions(root));
   if (!actorId) return;
   const entryKey = Object.entries(message.getFlag("morelord-core", "rollRequest")?.entries ?? {})
     .find(([, entry]) => entry.data?.actorId === actorId || entry.actorUuid === game.actors.get(actorId)?.uuid)?.[0];
@@ -695,6 +733,19 @@ async function dropMacro(event) {
 
 async function act(action, id, target) {
   gm();
+  if(action==='popout-panel') {
+    if(popoutApp){popoutApp.element.ownerDocument.defaultView.focus();return;}
+    if(popoutOpening)return;
+    popoutOpening=true;
+    open=true;document.body.classList.add('mlgm-open');render();
+    try {
+      popoutApp=await core().ui.openDetachedElement({element:root,title:'Morelord Game Master',id:'ml-game-master-browser',classes:['ml-game-master-browser'],onClose:()=>{popoutApp=null;open=true;document.body.classList.add('mlgm-open');render();}});
+      render();return;
+    } finally {popoutOpening=false;}
+  }
+  if(action==='dock-panel')return popoutApp?.close();
+  if (action === "open-situations") return game.modules.get(ID).api.openSituations();
+  if (action.startsWith("situation-")) return handleSituationAction(action, id, target);
   if (action === "toggle") return toggle();
   if (action === "tab") { tab = id; render(); return; }
   if (action === "send-check") return sendCheck();
@@ -1199,6 +1250,7 @@ for (const hook of ["createChatMessage", "updateChatMessage", "deleteChatMessage
 });
 Hooks.on("updateSetting", setting => {
   if (!game.user.isGM) return;
+  if (setting.key === `${ID}.${SITUATIONS}`) refreshTray(["situations"]);
   if (setting.key === `${ID}.macros` || setting.key === `${ID}.${RUN_ON_LOAD_FOR_EVERYONE}`) refreshTray(["macros"]);
   if (setting.key === `${ID}.specialtyOrder` || setting.key === `${ID}.trayLayout`) refreshTray(["settings", "rolls", "bulk", "triggers", "cheat"]);
   if (setting.key === 'dnd5e.primaryParty') refreshTray(['bulk']);
@@ -1207,7 +1259,7 @@ Hooks.on("updateSetting", setting => {
     state = foundry.utils.deepClone(get("board"));
     if (localBoardWrite || trayPointer || JSON.stringify(state) === ownBoardJSON) return;
     ownBoardJSON = "";
-    if (open && ["rolls", "sound", "triggers", "party", "settings", "macros", "bulk"].includes(tab)) render();
+    if (open && ["situations", "rolls", "sound", "triggers", "party", "settings", "macros", "bulk"].includes(tab)) render();
   }
   if (SPECIALTIES.some(specialty => setting.key === `${ID}.${specialty.setting}`)) refreshTray(["rolls", "settings"]);
 });
@@ -1313,7 +1365,7 @@ function bindAmbienceFolderEditor(dialog) {
           try { await picker.browse(""); }
           catch (error) { console.warn(`${ID} |`, error); }
         }
-        await picker.render({force: true});
+        await picker.render({force: true,...core().ui.hostWindowOptions(root)});
         picker.bringToFront?.();
       } finally {
         Picker.LAST_BROWSED_DIRECTORY = previousDirectory ?? "";
@@ -1323,7 +1375,7 @@ function bindAmbienceFolderEditor(dialog) {
 }
 async function settings() {
   await ensureAmbienceFolders(game.settings, ID);
-  await openDialog({id: `${ID}-game-master-settings`, title: 'Game Master settings', content: ambienceFolderEditor(normalizeAmbienceFolders(get(AMBIENCE_FOLDERS))), actions: [['ok', 'Save Changes']], modal: false, width: 480,
+  await openDialog({renderOptions:core().ui.hostWindowOptions(root),id: `${ID}-game-master-settings`, title: 'Game Master settings', content: ambienceFolderEditor(normalizeAmbienceFolders(get(AMBIENCE_FOLDERS))), actions: [['ok', 'Save Changes']], modal: false, width: 480,
     submit: async data => {
       const sources = data.getAll('ambienceSource'), paths = data.getAll('ambiencePath');
       await game.settings.set(ID, AMBIENCE_FOLDERS, normalizeAmbienceFolders(sources.map((source, index) => ({source, path: paths[index]}))));
@@ -1332,3 +1384,6 @@ async function settings() {
     }
   });
 }
+
+Hooks.on("morelordCoreConfigureSourcesChanged", () => refreshTray(["situations"]));
+for (const type of ["Scene", "JournalEntry", "Macro", "Item", "Actor"]) for (const action of ["create", "update", "delete"]) Hooks.on(`${action}${type}`, () => refreshTray(["situations"]));

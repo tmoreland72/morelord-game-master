@@ -29,6 +29,7 @@ export const panelChecks=[{
       assert(root.contains(covered),'Tray remains above the Foundry window layer.');
       class TrayStackWindow extends foundry.applications.api.ApplicationV2 {
         static DEFAULT_OPTIONS = {id:"mlgm-stack-window", tag:"section", window:{title:"Game Master window stacking fixture"}, position:{width:240, height:160}};
+        _replaceHTML(result, content) {content.replaceChildren(result);}
         async _renderHTML() { const node = document.createElement("p"); node.textContent = "Disposable window."; return node; }
       }
       windowApp = new TrayStackWindow();
@@ -52,28 +53,32 @@ export const panelChecks=[{
       assert(dialog.element.contains(document.elementFromPoint(bounds.left+100,bounds.top+20)), 'The dialog stays above the tray when a window is focused.');
       class RollConfigurationDialog extends foundry.applications.api.ApplicationV2 {
         static DEFAULT_OPTIONS = {id:"mlgm-stack-roll", tag:"dialog", classes:["roll-configuration"], window:{title:"Roll Configuration"}, position:{width:280, height:160}};
+        _replaceHTML(result, content) {content.replaceChildren(result);}
         async _renderHTML() { const node = document.createElement("p"); node.textContent = "Roll configuration."; return node; }
       }
       rollDialog = new RollConfigurationDialog();
       if (typeof windowApp.renderChild === "function") await windowApp.renderChild(rollDialog);
       else await rollDialog.render({force:true});
+      if (!rollDialog.element.open) rollDialog.element.show();
       rollDialog.bringToFront();
       const rollRect = rollDialog.element.getBoundingClientRect();
       rollDialog.setPosition({left:bounds.left+80, top:bounds.top, width:Math.min(rollRect.width || 280, bounds.width-80), height:Math.min(rollRect.height || 160, bounds.height)});
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       assert(rollDialog.element.parentElement === document.body, 'A roll dialog opened from a window is not trapped in that window.');
-      assert(rollDialog.element.contains(document.elementFromPoint(bounds.left+100, bounds.top+20)), 'The roll configuration dialog opens above the tray.');
+      const actualRollBounds = rollDialog.element.getBoundingClientRect();
+      assert(rollDialog.element.contains(document.elementFromPoint(actualRollBounds.left+20, actualRollBounds.top+20)), 'The visible roll configuration dialog receives clicks above the tray.');
       assert(Number(getComputedStyle(rollDialog.element).zIndex) > Number(getComputedStyle(root).zIndex), 'The roll configuration dialog stacks above the tray.');
       previousTab=root.querySelector('[data-action="tab"][aria-selected="true"]')?.dataset.id;
       root.querySelector('[data-action="tab"][data-id="sound"]').click();
       root.querySelector('[data-action="playlist"]').click();
       for(let attempt=0;attempt<100;attempt++) {
-        playlistDialog=document.getElementById('morelord-game-master-start-playlist');
+        playlistDialog=document.getElementById('morelord-game-master-add-playlist');
         if(playlistDialog?.matches(':modal')) break;
         await new Promise(resolve=>setTimeout(resolve,20));
       }
-      assert(playlistDialog?.matches(':modal'),'Start Playlist opens in the native foreground modal layer.');
+      assert(playlistDialog?.matches(':modal'),'Add Playlist opens in the native foreground modal layer.');
       const playlistBounds=playlistDialog.getBoundingClientRect();
-      assert(playlistDialog.contains(document.elementFromPoint(playlistBounds.left+20,playlistBounds.top+20)),'Start Playlist is visible and receives clicks above the tray.');
+      assert(playlistDialog.contains(document.elementFromPoint(playlistBounds.left+20,playlistBounds.top+20)),'Add Playlist is visible and receives clicks above the tray.');
       playlistDialog.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
       for(const element of [tray,root.querySelector('.gm-handle')]) {
         const color=getComputedStyle(element).backgroundColor;

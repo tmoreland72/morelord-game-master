@@ -132,6 +132,12 @@ test('dialogs and chat popouts stack above the tray and focused windows stay bel
   assert.ok(z(sheet) < 1100, 'an open sheet stays below the tray');
   assert.ok(z(waiting) > 1100 && z(waiting) < 9999, 'an open roll dialog is raised below tooltips');
 
+  delete vars['--z-index-tooltip'];
+  class SituationsApp extends ApplicationV2 {}
+  const editor = new SituationsApp();
+  editor.bringToFront();
+  assert.ok(z(editor) > 1100, 'a missing tooltip token uses the safe fallback');
+
   sheet.bringToFront();
   const sheetZ = z(sheet);
   assert.ok(sheetZ < 1100);
@@ -374,4 +380,11 @@ test('a third-party window without a real element still finishes rendering', () 
   assert.equal(battlemap.render(), 'foreign');
   assert.equal(foreign.style.zIndex, '8000');
   assert.equal(inspected.includes(foreign), false);
+});
+
+test('Situation editors and Core pickers are tray popups', () => {
+ class SituationsApp {}
+ class OptionPickerApp {}
+ assert.equal(isTrayPopup(new SituationsApp(), {}), true);
+ assert.equal(isTrayPopup(new OptionPickerApp(), {}), true);
 });

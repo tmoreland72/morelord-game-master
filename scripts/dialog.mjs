@@ -52,9 +52,9 @@ function dialogClass() {
   return dialogClass.Dialog;
 }
 
-export async function openDialog({title, content, actions = [["ok", "Save"]], modal = true, id, width = 400, validate, submit, render, classes = ["ml-window"], shellClass = "ml-dialog-shell"} = {}) {
+export async function openDialog({title, content, actions = [["ok", "Save"]], modal = true, id, width = 400, validate, submit, render, classes = ["ml-window"], shellClass = "ml-dialog-shell", renderOptions = {}} = {}) {
   return dialogClass().wait({
-    modal, id, classes, window: {title, resizable: true}, position: {width}, rejectClose: false, render,
+    modal, id, classes, renderOptions, window: {title, resizable: true}, position: {width}, rejectClose: false, render,
     content: `<div><div class="ml-app ml-app-shell ${shellClass}">${content}</div></div>`,
     buttons: actions.map(([action, label], index) => ({
       action, label, default: index === 0,

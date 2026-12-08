@@ -1,3 +1,4 @@
+body > .application.ml-game-master-tray-popup { z-index: var(--ml-game-master-popup-z) !important; }
 /* Domain layout only. Morelord Core owns the shell, controls, tokens and surfaces. */
 /* Above the Foundry window layer and the sidebar. Popups are raised above this in tray-stack.mjs. Tooltips and notifications keep their layers. */
 /* A body-level dnd5e roll dialog stays above the tray even if Foundry later writes a window-band z-index without !important. */
@@ -137,3 +138,9 @@ body.mlgm-open #hotbar { display:none!important; }
 #mlgm .ml-game-master-preset-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,12rem),1fr)); align-items:start; }
 
 #mlgm .ml-game-master-preset-heading { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:var(--ml-space-2); }
+
+.ml-game-master-situation-rewards { display:grid; grid-template-columns:repeat(6, minmax(5.5rem, 1fr)); gap:var(--ml-space-2); }
+
+.ml-game-master-browser #mlgm { position:relative; inset:auto; transform:none; width:100%; height:100%; z-index:auto; }
+.ml-game-master-browser #mlgm > .gm-handle { display:none; }
+.ml-game-master-browser #mlgm .gm-tray { height:100%; }

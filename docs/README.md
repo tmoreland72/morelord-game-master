@@ -91,3 +91,76 @@ For example, save a DC 14 Wisdom saving throw for **Party** as **Fear Save**. Cl
 Core's **Integration Health** combines duplicate table UUID/ID findings and names the global trigger. **Open Trigger** opens **Triggers** and scrolls to that card. **Fix It** opens **Review Fix** without saving. **Action** defaults to **Disable global trigger** for enabled triggers; **Replace RollTable** and **Delete global trigger definition** are alternatives. Disabled triggers offer replacement or deletion. **Replacement** appears for replacement actions, defaults to **Choose a replacement**, and requires a current world RollTable. Replacement preserves enabled/disabled state. **What will change** warns that the catalog is shared across worlds. **Continue** opens **Confirm Fix**; **Confirm Fix** saves to the shared catalog and runtime mirror, while **Cancel** leaves it unchanged. Deletion removes only the definition; tables, Actors, counters, and chat results remain. Changed definitions or restored references require another scan.
 
 An unavailable remembered Death Save character offers **Open Roll Requests** and **Fix It**. **Action** defaults to **Clear missing character selection**. **Choose another character** is available when Player Settings has eligible characters; **Replacement** requires a current eligible character. Confirmation changes only the missing remembered selection, preserving other selections, settings, sent requests, and results. Disabled triggers are informational under **All findings**. Legacy trigger snapshots are ignored. Foreign-world triggers use the same local table-name fallback as normal execution.
+
+
+<div id="situations"></div>
+
+## Situations
+
+Available in the development build; not yet included in a published release. Open the Game Master tray and choose **Situations**, immediately after **Roll Requests**, to see saved Situations directly. Asset action buttons are left-aligned and wrap onto additional rows. Distinct map, music-note, volume, book, and code icons identify Scene, Music, Ambience, Journal Entry, and Macro actions. Saved cards use a compact Situation name without the redundant section heading or Scene description. Expand a Situation to use its assigned actions and rewards. **Rewards** has a divider; the reward summary and recipient controls appear below it, with **Award Rewards** immediately beside the **Reward Recipient** dropdown. Narrow cards move the recipient controls below the summary while keeping the dropdown and award button together. **New Situation** opens a blank preparation form; **Edit** opens the selected Situation's form above the tray. Saving never activates a Scene, plays audio, runs a Macro, or grants rewards. **Situation Details**, **References**, **Sound**, and **Rewards** use Core’s collapsible sections and remember their open state. Coin denominations and XP use Core numeric controls in one row; edit the number directly or use the up/down arrows. Narrow windows scroll that row horizontally. These GM-only world records are separate from saved Encounter Check scenarios.
+
+| Field or action | Values and effect |
+| --- | --- |
+| **New Situation** | Opens a blank form. |
+| **Edit** | Opens the saved Situation for changes. |
+| **Delete** | Confirms deletion of the preparation record. Assigned documents and previously awarded rewards remain. |
+| **Name** | Required, 1–120 characters. |
+| **GM Notes** | Optional text, up to 20,000 characters. |
+| **Assigned Scene**, **Drop a Scene here** | Drag a Scene from its directory onto this Core drop zone. Starts unassigned. Each drop replaces the assigned Scene. The assigned Scene fills the same drop area with its thumbnail as the background. Its top-right **Remove Scene** × or right-click **Remove** clears only the reference. Click the card to open Scene configuration; drop another Scene onto it to replace it. **Activate Scene** explicitly activates it from the saved list. |
+| **Journal Entries**, **Drop Journal Entries here** | Drag Journal Entries from their directory onto this Core drop zone. Starts empty; each distinct document is added once. Assigned entries use cards with a basic journal icon and a top-right remove ×; right-click **Remove** is also available. Click a card to inspect the entry. The add-more drop area stays below the cards. Removing a reference preserves the document. **Open Journal** opens it from the saved list. |
+| **Music** | Saved Music presets from Game Master's **Sound** tab only; **None** by default. **Play Music** uses the selected preset's playback and volume settings. |
+| **Ambience** | Saved Ambience presets from Game Master's **Sound** tab only; **None** by default. **Start Ambience** plays the saved layers and volumes. Music and ambience can play together. An unavailable preset remains identified until replaced; arbitrary Playlists are not offered. |
+| **Macros**, **Drop Macros here** | Drag Macros from their directory onto this Core drop zone. Starts empty; duplicates are ignored. Assigned Macros use their own icons on cards with a top-right remove × and right-click **Remove**. Click a card to inspect the Macro; this never executes it. The add-more drop area stays below the cards. Removing a reference preserves the Macro. **Run Macro** deliberately executes it from the saved list. Dropping never executes it. |
+| **Select Reward Items** | Opens the shared Buy-style catalog of world Items and allowed Item compendiums. Defaults to none. Includes mundane weapons and armor, consumables, tools, loot, containers, and magical equipment. Prepares one of each selected Item without buying or importing it. Configure Sources applies when browsing and granting rewards. |
+| **Platinum**, **Gold**, **Electrum**, **Silver**, **Copper** | Separate non-negative whole-number fields, each defaulting to **0**. Coins retain their denominations and go into the selected Actor's inventory through Core currency services. Existing gold-only preparations retain their value when edited. |
+| **XP** | Non-negative whole number, default **0**. A character receives the full amount. A Party's XP is split among its eligible character members, preserving the total including any remainder. Ignored-only characters and NPC members receive no XP. A Party with no eligible characters cannot receive an XP bundle. |
+| **Reward Recipient** | On the expanded saved Situation, **Choose a character or Party** by default. Select a participating character or a world Party/Group Actor. This execution choice is not saved. Items and coins go to that Actor, while Party XP goes to its eligible members. |
+| **Award Rewards** | Confirms the selected recipient and grants the prepared bundle. A bundle can be attempted once. Disabled until rewards are prepared, and disabled after any delivery attempt. |
+| **Documentation** | Opens this website guide in a new browser tab. |
+| **Cancel** | Closes the preparation form without saving. |
+| **Save Changes** | Validates, saves, and closes the form. Another GM's simultaneous changes must be reviewed before saving again. |
+
+Award records survive reloads. **awarded** means delivery completed. **in-progress** or **needs-review** means delivery may have been interrupted: inspect the recipient inventory, currency, and affected characters' XP, then correct manually. Automatic retry is blocked because part of the bundle may already have arrived. Editing does not reset this protection. Campaign records remain if access or optional integrations become unavailable.
+
+For example, save tavern music and fireplace ambience on **Sound**, then prepare a confrontation with a Scene, two Journal Entries, those saved presets, a door-opening Macro, 2 Platinum, 5 Gold, and 120 XP. Expand it on **Situations**, run the assigned actions when needed, and award its bundle to a character or Party after resolution. Existing Sound controls stop playback.
+
+`game.modules.get('morelord-game-master').api.openSituations(id)` opens the tray's saved list; an optional saved id expands that Situation. `api.editSituation(id)` opens the preparation form; omit the id to create one. `api.sounds.list('music')` and `api.sounds.list('ambience')` return Sound-tab preset ids and names. `api.sounds.play(id, kind)` plays an existing matching preset. Situations are campaign content, excluded from Core's configuration-only transfer. Reward attempts appear in Core's **Recent Activity** for permitted recipients; players see generic reward labels without GM names or notes.
+
+Scene, Journal Entry, and Macro drops update only the draft; **Save Changes** persists the references and **Cancel** discards edits. Drop zones reject the wrong document type, unavailable documents, and sources excluded by Configure Sources. Scene drops never activate a Scene; Macro drops never run it. Existing references remain editable.
+
+### Reward catalog
+
+**Select Reward Items** uses the familiar Marketplace Buy layout: filters on the left, paginated Items in the center, and selected **Rewards** on the right. Marketplace need not be active; this catalog is provided by Core. The reward catalog includes physical Items regardless of sale availability or whether they have a price. Spells, feats, class features and Actor documents are not reward Items in this catalog. Existing saved references remain preserved until removed.
+
+| Field or action | Values and effect |
+| --- | --- |
+| **Refresh Catalog** | Reloads world Items and currently allowed Item compendium indexes. Retains the current selection and filters. Failed compendiums are reported without hiding successful results. |
+| **Search** | Empty by default. Matches Item names; press Enter to apply. **Clear Search** removes the search text. |
+| **Filters** | Shared collapsible sidebar. Remembers its open state separately from Marketplace Buy. |
+| **Clear all filters** | Appears when a filter is active. Resets search, price, rarity, type, source, property, mastery and attunement filters. |
+| **Any**, **Include**, **Exclude** | The filter-state key. Each facet button cycles from no filter to inclusion, then exclusion, then no filter. Several inclusions within a group match any included value; exclusions remove matching Items. |
+| **Price (gp)**, **Min**, **Max** | Optional non-negative whole-number bounds, both blank by default. Inclusive list-value range; values are reference information and are not charged. |
+| **Rarity** | Available rarities, including **Mundane**, with counts. Defaults to no restriction. |
+| **Attunement** | **Any** by default, **Required**, or **Not Required**. |
+| **Item Type** | Available physical Item types, including weapons and equipment/armor. Defaults to no restriction. |
+| **Category** | Type-specific categories shown when relevant to included types. |
+| **Weapon Class**, **Weapon Range**, **Weapon Properties**, **Weapon Masteries** | Conditional weapon facets. Defaults to no restriction. |
+| **Source** | Narrows currently allowed sources. It cannot restore a pack excluded by D&D Configure Sources. World Items are included alongside allowed compendium Items. |
+| **Item**, **Rarity**, **List Price**, **Source** | Catalog columns. Item names open a read-only preview; price is informational. Long values truncate with ellipses. |
+| **Previous page**, **Next page** | Navigate 30 Items per page. Page boundaries disable the corresponding control. |
+| **Add Reward** | Adds one copy of that Item to the selection. Changes to **Added** and disables duplicate addition while selected. It does not buy, import, or grant an Item. |
+| **Rewards**, **Quantity: 1** | Selected Item references. The named remove × removes an Item from this selection. |
+| **Confirm Rewards** | Applies the selected references to the Situation draft. **Save Changes** still persists the draft; **Award Rewards** later grants the bundle. |
+| **Cancel** | Closes the picker without applying its selection. |
+
+For example, search **Longsword**, include **Mundane** in **Rarity**, select **Add Reward**, then **Confirm Rewards**. The weapon can come directly from an allowed compendium; importing it into the world first is unnecessary. No Actor inventory or currency changes until **Award Rewards** is confirmed for the saved Situation.
+
+<div id="game-master-pop-out"></div>
+
+## Pop Out Game Master
+
+Available in the development build; not yet included in a published release. The icon-only **Documentation** book button appears before the dock/undock control in the Game Master header. **Pop Out** uses Foundry’s standard arrow-out-of-square icon at the far-right edge; **Dock in Foundry** replaces it with the standard arrow-into-square icon when detached. Hover labels and accessible names identify each control. **Pop Out** in the Game Master header moves the entire panel into a separate browser window using Foundry 14's native detached-window support. All nine tabs remain available in the same GM session. The Foundry Scene stays visible in the original window. Keep that original Foundry tab open and allow browser popups for your Foundry server.
+
+**Dock in Foundry** returns the panel to its original tray while retaining the selected tab and in-panel input values. Closing the detached browser window also restores the panel; restoration can take about a second. Escape in the detached panel docks it rather than leaving an inaccessible collapsed panel. Game Master dialogs and Situation editing open in the detached window. Opening a detached window does not create another Foundry login or copy campaign records.
+
+`game.modules.get('morelord-game-master').api.popOut()` performs the same GM-only action as **Pop Out**. The detached state is temporary UI state, with no new world setting. A blocked popup leaves the original tray available and Foundry reports the blocker.

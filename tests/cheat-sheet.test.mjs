@@ -368,7 +368,7 @@ test('the tray adds Cheat Sheet after Triggers and does not register a new setti
   assert.match(main, /debugDrakkenheimCheat/);
   assert.doesNotMatch(main, /scheduleDrakkenheimCheat|cheat-document|stopDrakkenheimCheat/);
   const calls = [...main.matchAll(/game\.settings\.register\((?:(?!game\.settings\.register)[\s\S])*?\);/g)].map(match => match[0]);
-  assert.equal(calls.length, 9);
+  assert.equal(calls.length, 10);
   assert.match(main, /register\(ID, "trayLayout"/);
 });
 

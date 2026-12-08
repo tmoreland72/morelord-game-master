@@ -26,7 +26,7 @@ test('using a feature leaves the tray open; Escape and the handle still close it
   const focused = [];
   const classes = new Set(['mlgm-open']);
   const context = vm.createContext({
-    open: true,
+    open: true, popoutApp:null,
     root: {querySelector(selector) { return {focus() { focused.push(selector); }}; }},
     game: {user: {isGM: true}},
     document: {body: {classList: {toggle(name, on) { if (on) classes.add(name); else classes.delete(name); }}}},

@@ -1,0 +1,29 @@
+<section class="ml-app ml-app-shell ml-stack">
+  <div class="ml-page-body ml-stack" data-gap="3">
+    <header class="ml-hero"><i class="fa-solid fa-clapperboard ml-hero__icon" aria-hidden="true"></i><div class="ml-hero__body"><h1>{{title}}</h1></div></header>
+    <template data-situation-section="details" data-title="Situation Details">
+      <label class="ml-setting-row"><span>Name</span><input type="text" name="name" value="{{draft.name}}" maxlength="120" required></label>
+      <label class="ml-setting-row"><span>GM Notes</span><textarea name="notes" rows="3" maxlength="20000">{{draft.notes}}</textarea></label>
+      <strong class="ml-section-label">Assigned Scene</strong>
+      <div data-document-drop="scene" data-label="Drop a Scene here">{{#if draft.scene}}<div data-situation-scene-reference></div>{{/if}}</div>
+    </template>
+    <template data-situation-section="references" data-title="References">
+      <strong class="ml-section-label">Journal Entries</strong>
+      {{#each journals}}<div data-situation-reference="journals" data-uuid="{{uuid}}"></div>{{/each}}
+      <div data-document-drop="journals" data-label="Drop Journal Entries here"></div>
+      <strong class="ml-section-label">Macros</strong>
+      {{#each macros}}<div data-situation-reference="macros" data-uuid="{{uuid}}"></div>{{/each}}
+      <div data-document-drop="macros" data-label="Drop Macros here"></div>
+    </template>
+    <template data-situation-section="sound" data-title="Sound">
+      <label class="ml-setting-row"><span>Music</span><select name="music"><option value="">None</option>{{#each musicOptions}}<option value="{{id}}">{{name}}</option>{{/each}}</select></label>
+      <label class="ml-setting-row"><span>Ambience</span><select name="ambience"><option value="">None</option>{{#each ambienceOptions}}<option value="{{id}}">{{name}}</option>{{/each}}</select></label>
+    </template>
+    <template data-situation-section="rewards" data-title="Rewards">
+      <div class="ml-horizontal-scroll"><div class="ml-game-master-situation-rewards">{{{rewardFields}}}</div></div>
+      <div class="ml-list-toolbar"><strong class="ml-section-label">Reward Items</strong><div class="ml-actions"><button type="button" data-action="choose" data-field="items">Select Reward Items</button></div></div>
+      {{#each items}}<div>{{name}} × 1</div>{{else}}<p>None selected.</p>{{/each}}
+    </template>
+  </div>
+  <footer class="ml-form-footer ml-page-footer"><button type="button" data-action="documentation">Documentation</button><button type="button" data-action="cancel">Cancel</button><button type="button" class="ml-button" data-tone="accent" data-action="save">Save Changes</button></footer>
+</section>

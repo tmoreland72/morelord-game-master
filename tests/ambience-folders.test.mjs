@@ -302,7 +302,7 @@ test('the ambience picker and settings dialog use folder paths and relative labe
   assert.match(settings, /LAST_BROWSED_DIRECTORY = ""/);
   assert.match(settings, /await picker\.browse\(""\)/);
   assert.match(settings, /instance \?\? activePicker/);
-  assert.match(settings, /await picker\.render\(\{force: true\}\)/);
+  assert.match(settings, /await picker\.render\(\{force: true,\.\.\.core\(\)\.ui\.hostWindowOptions\(root\)\}\)/);
   assert.match(settings, /bringToFront\?\.\(\)/);
   assert.match(settings, /path: ""/);
   assert.match(settings, /openDialog\(\{[\s\S]*title: 'Game Master settings'/);
@@ -518,6 +518,7 @@ test('selecting a folder adds it to the list that Save persists', async () => {
   const failures = [];
   const context = vm.createContext({
     ID: MODULE,
+    root: {}, core: () => ({ui:{hostWindowOptions:()=>({})}}),
     e: escapeHTML,
     folderFromFilePicker,
     resolveAmbiencePickerPath,

@@ -21,6 +21,9 @@
 const WRAPPED = Symbol("mlgmTrayStack");
 const hooked = new WeakSet();
 const POPUP_CLASS_NAMES = new Set([
+  "SituationsApp",
+  "OptionPickerApp",
+  "ItemCatalogPickerApp",
   "Dialog5e",
   "RollConfigurationDialog",
   "D20RollConfigurationDialog",
@@ -180,7 +183,9 @@ export function createStackController({root, windowLayer = 100, tooltipLayer = 9
 
 function cssNumber(view, element, name, fallback) {
   const raw = view.getComputedStyle(element).getPropertyValue?.(name);
-  const value = Number(String(raw ?? "").trim());
+  const text = String(raw ?? "").trim();
+  if (!text) return fallback;
+  const value = Number(text);
   return Number.isFinite(value) ? value : fallback;
 }
 
@@ -229,7 +234,13 @@ export function installTrayStack(root, env = globalThis) {
   };
   const writeZ = (app, z) => {
     const element = appElement(app);
-    if (typeof element?.style?.setProperty === "function") element.style.setProperty("z-index", String(z), "important");
+    if (typeof element?.style?.setProperty === "function") {
+      element.style.setProperty("z-index", String(z), "important");
+      if (isTrayPopup(app, kinds)) {
+        element.classList?.add("ml-game-master-tray-popup");
+        element.style.setProperty("--ml-game-master-popup-z", String(z));
+      }
+    }
     else if (element?.style) element.style.zIndex = String(z);
     if (app?.position && typeof app.position === "object") app.position.zIndex = z;
   };

@@ -34,7 +34,7 @@ function loadBoardSave(root, onSave) {
   const hooks = {};
   let stored = {last: {}, triggers: [], saved: []};
   const context = vm.createContext({
-    ID,
+    ID, SITUATIONS: "situations",
     saving: Promise.resolve(),
     state: {last: {}, triggers: [], saved: []},
     open: true,
