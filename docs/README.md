@@ -3,7 +3,7 @@ title: Morelord Game Master Documentation
 description: Your in-game Dungeon Master Screen for roll requests, party rewards, macros, sound, triggers, and a rules cheat sheet.
 slug: morelord-game-master
 product: morelord-game-master
-version: 0.5.5
+version: 0.6.0
 foundry: 14
 order: 0
 ---
@@ -66,7 +66,7 @@ Open **Configure Settings → Morelord Game Master → Configure** as a GM. **Am
 The Roll Requests specialty cards use fewer columns in a narrow tray so their fields and roll buttons stay inside each card. The tray body scrolls when the single-column layout is taller than the window.
 
 
-## Saved Roll Requests and Pending Requests (next update)
+## Saved Roll Requests and Pending Requests (version 0.6.0)
 
 These additions are in development after version 0.5.5.
 
@@ -82,11 +82,11 @@ The panel updates when a request or result chat message is created, updated, or 
 
 For example, save a DC 14 Wisdom saving throw for **Party** as **Fear Save**. Clicking **Roll Fear Save** sends that request to the current party. Pending Requests lists only party members still to roll, and a GM can use their Roll button for an absent player without changing the preset.
 
-### Saved and pending request labels (next update)
+### Saved and pending request labels (version 0.6.0)
 
 **Saved Roll Requests** and **Pending Requests** use the same compact Core section-label format as the other tray sections. **Open Chat Request** opens the existing native chat card at a readable on-screen size above the tray, even if an earlier popout was minimized or off-screen. It creates no new request or roll. Existing request visibility and roll permissions remain unchanged. This improvement uses the updated shared Core chat opener; if it is unavailable, Game Master asks you to update Core.
 
-## Integration Health repair review (next update)
+## Integration Health repair review (version 0.6.0)
 
 Core's **Integration Health** combines duplicate table UUID/ID findings and names the global trigger. **Open Trigger** opens **Triggers** and scrolls to that card. **Fix It** opens **Review Fix** without saving. **Action** defaults to **Disable global trigger** for enabled triggers; **Replace RollTable** and **Delete global trigger definition** are alternatives. Disabled triggers offer replacement or deletion. **Replacement** appears for replacement actions, defaults to **Choose a replacement**, and requires a current world RollTable. Replacement preserves enabled/disabled state. **What will change** warns that the catalog is shared across worlds. **Continue** opens **Confirm Fix**; **Confirm Fix** saves to the shared catalog and runtime mirror, while **Cancel** leaves it unchanged. Deletion removes only the definition; tables, Actors, counters, and chat results remain. Changed definitions or restored references require another scan.
 
@@ -97,7 +97,7 @@ An unavailable remembered Death Save character offers **Open Roll Requests** and
 
 ## Situations
 
-Available in the development build; not yet included in a published release. Open the Game Master tray and choose **Situations**, immediately after **Roll Requests**, to see saved Situations directly. Asset action buttons are left-aligned and wrap onto additional rows. Distinct map, music-note, volume, book, and code icons identify Scene, Music, Ambience, Journal Entry, and Macro actions. Saved cards use a compact Situation name without the redundant section heading or Scene description. Expand a Situation to use its assigned actions and rewards. **Rewards** has a divider; the reward summary and recipient controls appear below it, with **Award Rewards** immediately beside the **Reward Recipient** dropdown. Narrow cards move the recipient controls below the summary while keeping the dropdown and award button together. **New Situation** opens a blank preparation form; **Edit** opens the selected Situation's form above the tray. Saving never activates a Scene, plays audio, runs a Macro, or grants rewards. **Situation Details**, **References**, **Sound**, and **Rewards** use Core’s collapsible sections and remember their open state. Coin denominations and XP use Core numeric controls in one row; edit the number directly or use the up/down arrows. Narrow windows scroll that row horizontally. These GM-only world records are separate from saved Encounter Check scenarios.
+Available in version 0.6.0. Open the Game Master tray and choose **Situations**, immediately after **Roll Requests**, to see saved Situations directly. Asset action buttons are left-aligned and wrap onto additional rows. Distinct map, music-note, volume, book, and code icons identify Scene, Music, Ambience, Journal Entry, and Macro actions. Saved cards use a compact Situation name without the redundant section heading or Scene description. Expand a Situation to use its assigned actions and rewards. **Rewards** has a divider; the reward summary and recipient controls appear below it, with **Award Rewards** immediately beside the **Reward Recipient** dropdown. Narrow cards move the recipient controls below the summary while keeping the dropdown and award button together. **New Situation** opens a blank preparation form; **Edit** opens the selected Situation's form above the tray. Saving never activates a Scene, plays audio, runs a Macro, or grants rewards. **Situation Details**, **References**, **Sound**, and **Rewards** use Core’s collapsible sections and remember their open state. Coin denominations and XP use Core numeric controls in one row at wide widths, wrapping into additional rows in narrow windows; edit the number directly or use the up/down arrows. Narrow windows scroll that row horizontally. These GM-only world records are separate from saved Encounter Check scenarios.
 
 | Field or action | Values and effect |
 | --- | --- |
@@ -159,7 +159,7 @@ For example, search **Longsword**, include **Mundane** in **Rarity**, select **A
 
 ## Pop Out Game Master
 
-Available in the development build; not yet included in a published release. The icon-only **Documentation** book button appears before the dock/undock control in the Game Master header. **Pop Out** uses Foundry’s standard arrow-out-of-square icon at the far-right edge; **Dock in Foundry** replaces it with the standard arrow-into-square icon when detached. Hover labels and accessible names identify each control. **Pop Out** in the Game Master header moves the entire panel into a separate browser window using Foundry 14's native detached-window support. All nine tabs remain available in the same GM session. The Foundry Scene stays visible in the original window. Keep that original Foundry tab open and allow browser popups for your Foundry server.
+Available in version 0.6.0. The icon-only **Documentation** book button appears before the dock/undock control in the Game Master header. **Pop Out** uses Foundry’s standard arrow-out-of-square icon at the far-right edge; **Dock in Foundry** replaces it with the standard arrow-into-square icon when detached. Hover labels and accessible names identify each control. **Pop Out** in the Game Master header moves the entire panel into a separate browser window using Foundry 14's native detached-window support. All nine tabs remain available in the same GM session. The Foundry Scene stays visible in the original window. Keep that original Foundry tab open and allow browser popups for your Foundry server.
 
 **Dock in Foundry** returns the panel to its original tray while retaining the selected tab and in-panel input values. Closing the detached browser window also restores the panel; restoration can take about a second. Escape in the detached panel docks it rather than leaving an inaccessible collapsed panel. Game Master dialogs and Situation editing open in the detached window. Opening a detached window does not create another Foundry login or copy campaign records.
 

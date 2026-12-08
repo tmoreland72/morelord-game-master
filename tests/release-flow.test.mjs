@@ -83,7 +83,7 @@ test('0.5.0 notes are recorded and documentation matches the published version',
     `https://github.com/tmoreland72/morelord-game-master/releases/download/v${manifest.version}/morelord-game-master.zip`
   );
   assert.equal(manifest.relationships.requires[0].id, 'morelord-core');
-  assert.equal(manifest.relationships.requires[0].compatibility.minimum, '0.9.4');
+  assert.equal(manifest.relationships.requires[0].compatibility.minimum, '0.10.0');
   assert.equal(/^version:\s*(\S+)\s*$/m.exec(read('docs/README.md'))?.[1], manifest.version);
   assert.ok(read('README.md').split(/\r?\n/).includes(`Version ${manifest.version}.`));
   assert.equal(JSON.parse(read('package.json')).version, manifest.version);

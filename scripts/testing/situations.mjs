@@ -43,6 +43,13 @@ export const situationsCheck = {id: 'game-master.situations', async run() {
     assert(['pp','gp','ep','sp','cp','xp'].every(key => app.element.querySelector(`[name="${key}"][type="number"]`)), 'All reward number fields render.');
     const amounts = [...app.element.querySelectorAll('.ml-game-master-situation-rewards input')];
     assert(new Set(amounts.map(input=>Math.round(input.getBoundingClientRect().top))).size===1,'Coins and XP share one row.');
+    const wideWidth = app.position.width;
+    app.setPosition({width:400});
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const amountGrid = app.element.querySelector('.ml-game-master-situation-rewards');
+    assert(amountGrid.scrollWidth <= amountGrid.clientWidth + 1, 'All six reward fields fit without horizontal scrolling at 400px.');
+    assert(new Set(amounts.map(input=>Math.round(input.getBoundingClientRect().top))).size > 1, 'Reward fields wrap into rows in a narrow editor.');
+    app.setPosition({width:wideWidth});
     const xpInput=app.element.querySelector('[name="xp"]');
     app.element.querySelector('[aria-label="Increase XP"]').click();
     assert(Number(xpInput.value)===row.xp+1,'Core numeric stepper increments XP.');

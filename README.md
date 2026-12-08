@@ -4,14 +4,14 @@
 
 Smithy at the Scar has optional [native wave-control macros](macros/smithy-at-the-scar/README.md) for perimeter spawning, ten rounds of reinforcements, and the ratling safe word.
 
-Version 0.5.5.
+Version 0.6.0.
 ## Start in Foundry
 
 The module is already in the development installation's `Data/modules/morelord-game-master` directory. Restart Foundry if it was running when these files were created, then enable **Morelord Game Master** in **Manage Modules** for your world.
 
 As a GM, click the **Game Master** handle at the bottom of the screen, or press **Alt+G**. Press Escape or click the handle again to close it. Roll requests, bulk actions, macros, playlists, ambience, Foundry Game Settings, and this module's Configure menu leave the tray open. Change the shortcut in Foundry's keybinding settings. The bottom-centered tray uses 65% of the viewport width and 75% of its height. It stays above the canvas, sidebars, and normal Foundry windows. Roll dialogs, including the dnd5e roll configuration dialog and Foundry's dice RollResolver, chat card popouts, and confirm or prompt dialogs open above the tray, including a roll dialog opened from a sheet. Tooltips and notifications stay above both. Rebuilding the tray keeps in-progress fields. Chat messages do not rebuild it. The tray hides the local hotbar while open and restores its existing visibility when closed. Players receive roll requests in chat; they do not get the GM tray.
 
-Target: Foundry 14 and D&D 5e 6.0.x. Rolls use the installed D&D 5e 6 skill API. Sound and macro controls use native Foundry documents. Morelord Core 0.9.4+ is required (including its Socketlib dependency) for shared currency, roll-request cards, and Treasure Hoard. The tray, dialogs, cards, character selection, and documentation use Core’s shared UI. Delerium Search uses Core’s search areas, rewards, and results window, and the tray card appears only while `drakkenheim-core`, `drakkenheim-monsters`, or `drakkenheim-scgd` is active. Foraging requires Journeys 0.3.5+ for its terrain/DC configuration and food rules. No build step is required.
+Target: Foundry 14 and D&D 5e 6.0.x. Rolls use the installed D&D 5e 6 skill API. Sound and macro controls use native Foundry documents. Morelord Core 0.10.0+ is required (including its Socketlib dependency) for shared currency, roll-request cards, and Treasure Hoard. The tray, dialogs, cards, character selection, and documentation use Core’s shared UI. Delerium Search uses Core’s search areas, rewards, and results window, and the tray card appears only while `drakkenheim-core`, `drakkenheim-monsters`, or `drakkenheim-scgd` is active. Foraging requires Journeys 0.3.5+ for its terrain/DC configuration and food rules. No build step is required.
 
 ## Available controls
 
@@ -128,7 +128,7 @@ Core (66), Craftworks (67), and Game Master (19) automated tests pass, together 
 
 ## GitHub installation and releases
 
-Install using https://raw.githubusercontent.com/tmoreland72/morelord-game-master/master/module.json in Foundry Setup. That manifest URL stays on `master` and keeps resolving to the latest `module.json`. Morelord Core 0.9.4 or newer is required for shared UI controls, sortable reordering, combat services, Delerium Search, currency, roll-request cards, and Treasure Hoard.
+Install using https://raw.githubusercontent.com/tmoreland72/morelord-game-master/main/module.json in Foundry Setup. That manifest URL stays on `main` and keeps resolving to the latest `module.json`. Morelord Core 0.10.0 or newer is required for shared UI controls, sortable reordering, combat services, Delerium Search, currency, roll-request cards, and Treasure Hoard.
 
 Releases use the shared `release.ps1` workflow. Project values live in `release.config.json`. Copy `.env.example` to `.env` and set `RELEASE_PUBLISH_TOKEN` and `FOUNDRY_RELEASE_TOKEN`. From a clean `master` that matches origin, validate and then publish:
 
