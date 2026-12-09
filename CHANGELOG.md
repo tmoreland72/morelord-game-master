@@ -1,5 +1,14 @@
 # Morelord Game Master Changelog
 
+## 0.6.1
+
+### Fixed
+
+- Show newly saved Situations immediately, including the first save in a world, without refreshing Foundry.
+- Refresh Situation cards after edits and deletions while preserving existing records and reward history.
+
+### Compatibility
+
 ## 0.6.0
 
 ### Improvements

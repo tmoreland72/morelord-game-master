@@ -90,7 +90,7 @@ async function form(title, content, actions = [["ok", "Save"]], {modal = true, v
 
 Hooks.once("init", () => {
   registerRequestRenderers();
-  game.settings.register(ID, SITUATIONS, {scope: "world", config: false, restricted: true, type: Array, default: []});
+  game.settings.register(ID, SITUATIONS, {scope: "world", config: false, restricted: true, type: Array, default: [], onChange: () => refreshTray(["situations"])});
   class GameMasterSettings extends foundry.applications.api.ApplicationV2 {
     render() { settings().catch(fail); return this; }
   }
@@ -1250,7 +1250,6 @@ for (const hook of ["createChatMessage", "updateChatMessage", "deleteChatMessage
 });
 Hooks.on("updateSetting", setting => {
   if (!game.user.isGM) return;
-  if (setting.key === `${ID}.${SITUATIONS}`) refreshTray(["situations"]);
   if (setting.key === `${ID}.macros` || setting.key === `${ID}.${RUN_ON_LOAD_FOR_EVERYONE}`) refreshTray(["macros"]);
   if (setting.key === `${ID}.specialtyOrder` || setting.key === `${ID}.trayLayout`) refreshTray(["settings", "rolls", "bulk", "triggers", "cheat"]);
   if (setting.key === 'dnd5e.primaryParty') refreshTray(['bulk']);

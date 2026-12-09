@@ -3,7 +3,7 @@ title: Morelord Game Master Documentation
 description: Your in-game Dungeon Master Screen for roll requests, party rewards, macros, sound, triggers, and a rules cheat sheet.
 slug: morelord-game-master
 product: morelord-game-master
-version: 0.6.0
+version: 0.6.1
 foundry: 14
 order: 0
 ---
@@ -164,3 +164,8 @@ Available in version 0.6.0. The icon-only **Documentation** book button appears 
 **Dock in Foundry** returns the panel to its original tray while retaining the selected tab and in-panel input values. Closing the detached browser window also restores the panel; restoration can take about a second. Escape in the detached panel docks it rather than leaving an inaccessible collapsed panel. Game Master dialogs and Situation editing open in the detached window. Opening a detached window does not create another Foundry login or copy campaign records.
 
 `game.modules.get('morelord-game-master').api.popOut()` performs the same GM-only action as **Pop Out**. The detached state is temporary UI state, with no new world setting. A blocked popup leaves the original tray available and Foundry reports the blocker.
+
+
+### Situation list refresh (version 0.6.1)
+
+**Save Changes** displays a newly saved Situation immediately in the open **Situations** tab, including the first Situation saved in a world. Saving edits updates the card, and confirming **Delete** removes it immediately. No Foundry refresh or reopening of the tab is required. Existing Situations and reward records are preserved.
