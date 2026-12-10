@@ -9,6 +9,8 @@
 
 ### Compatibility
 
+- Retain the previously verified Foundry build 14.371 and existing Foundry/D&D5e support bounds and required dependencies.
+
 ## 0.6.0
 
 ### Improvements
