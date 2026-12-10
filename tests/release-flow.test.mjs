@@ -32,7 +32,7 @@ test('release config matches the shared Morelord release.ps1 contract', () => {
   assert.equal(config.archiveName, 'morelord-game-master.zip');
   assert.equal(config.websiteUrl, 'https://morelordgaming.com');
   assert.equal(config.productDocumentationPath, 'docs/README.md');
-  for (const required of ['module.json', 'CHANGELOG.md', 'README.md', 'docs', 'scripts', 'styles', 'lang', 'packs']) {
+  for (const required of ['module.json', 'CHANGELOG.md', 'README.md', 'docs', 'scripts', 'styles', 'templates', 'lang', 'packs']) {
     assert.ok(config.requiredPaths.includes(required), required);
     assert.equal(fs.existsSync(path.join(root, required)), true, required);
   }
@@ -99,4 +99,19 @@ test('the env example names the tokens release.ps1 reads', () => {
   assert.match(example, /^RELEASE_PUBLISH_TOKEN=/m);
   assert.match(example, /^FOUNDRY_RELEASE_TOKEN=fvttp_/m);
   assert.doesNotMatch(example, /MORELORD_RELEASE_TOKEN/);
+});
+
+
+test('every runtime Handlebars template is present and covered by required release paths', () => {
+  const config = JSON.parse(read('release.config.json'));
+  const templates = new Set();
+  for (const file of fs.readdirSync(path.join(root, 'scripts'), {recursive: true})) {
+    if (!/\.(?:mjs|js)$/.test(file)) continue;
+    for (const match of read(path.join('scripts', file)).matchAll(/modules\/morelord-game-master\/([^'"`\s]+\.hbs)/g)) templates.add(match[1]);
+  }
+  assert.ok(templates.size, 'The runtime template inventory must include Situation editing.');
+  for (const template of templates) {
+    assert.ok(fs.existsSync(path.join(root, template)), `${template} is missing from the source checkout`);
+    assert.ok(config.requiredPaths.some(entry => template === entry || template.startsWith(`${entry}/`)), `${template} is omitted from required release paths`);
+  }
 });

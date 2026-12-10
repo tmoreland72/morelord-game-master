@@ -1,5 +1,17 @@
 # Morelord Game Master Changelog
 
+## 0.6.2
+
+### Fixed
+
+- Include the required Situation editor template in the release package, fixing the missing-template error when opening New Situation or Edit.
+- Check all runtime Handlebars template references against required release paths to prevent omitted templates in future packages.
+- Retain the immediate Situation list refresh fix from 0.6.1 and preserve existing saved Situations and reward history.
+
+### Compatibility
+
+- Retain the previously verified Foundry build 14.371, supported Foundry/D&D5e bounds, and required dependencies. This is a packaging correction; runtime behavior is unchanged from 0.6.1.
+
 ## 0.6.1
 
 ### Fixed

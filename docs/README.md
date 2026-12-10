@@ -3,7 +3,7 @@ title: Morelord Game Master Documentation
 description: Your in-game Dungeon Master Screen for roll requests, party rewards, macros, sound, triggers, and a rules cheat sheet.
 slug: morelord-game-master
 product: morelord-game-master
-version: 0.6.1
+version: 0.6.2
 foundry: 14
 order: 0
 ---
@@ -169,3 +169,8 @@ Available in version 0.6.0. The icon-only **Documentation** book button appears 
 ### Situation list refresh (version 0.6.1)
 
 **Save Changes** displays a newly saved Situation immediately in the open **Situations** tab, including the first Situation saved in a world. Saving edits updates the card, and confirming **Delete** removes it immediately. No Foundry refresh or reopening of the tab is required. Existing Situations and reward records are preserved.
+
+
+### Situation editor package repair (version 0.6.2)
+
+Version 0.6.2 restores the required Situation editor template to the installed package. If **New Situation** or **Edit** reports that `templates/situations.hbs` cannot be loaded, update Game Master to 0.6.2 and refresh Foundry once. Existing saved Situations and reward records are preserved. The immediate list-refresh correction from 0.6.1 is included.

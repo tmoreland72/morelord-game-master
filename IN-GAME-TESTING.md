@@ -19,3 +19,8 @@ The old updateSetting-only implementation fails the first phase. The corrected i
 
 
 December 9, 2026 release exception: Troy explicitly approved bypassing the Dev1-only verification requirement and releasing 0.6.1. The before-fix regression reproduced the first-write refresh failure, and all 178 automated tests passed after the code change. The interrupted post-fix report was unreadable; no post-fix live pass is claimed. The repeatable save/edit/delete regression above remains outstanding. Previously verified Foundry 14.371 metadata and supported bounds are retained.
+
+
+## Situation template packaging correction
+
+December 9, 2026: the actual published 0.6.1 ZIP contains no templates directory, reproducing the reported missing Situation template without testing a campaign world. The release configuration now requires templates, and an automated regression discovers runtime Handlebars references and checks that their source files exist and are covered by required release paths. After publishing 0.6.2, inspect the actual ZIP for templates/situations.hbs and verify its bytes against the tracked source. No runtime code is changed by 0.6.2; the earlier explicitly waived live save/edit/delete regression remains outstanding.
