@@ -1,0 +1,12 @@
+{
+  "verifiedAt": "2026-12-10T14:52:05.664497+00:00",
+  "release": "https://github.com/tmoreland72/morelord-game-master/releases/tag/v0.6.2",
+  "version": "0.6.2",
+  "archiveCrcValid": true,
+  "templatePath": "templates/situations.hbs",
+  "templateBytes": 2705,
+  "templateMatchesSource": true,
+  "templateSha256": "3e5865761ac7e79f992cc701b8ee1dee1537c366acc9272b934f1c3ac1a2a668",
+  "situationRefreshFixIncluded": true,
+  "liveSituationRegression": "Outstanding; previously waived by Troy"
+}
