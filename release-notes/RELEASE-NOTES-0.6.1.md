@@ -9,4 +9,5 @@
 
 ## Compatibility
 
-- Verified Foundry build: 14.371. Existing Foundry and D&D5e support bounds and required dependencies are unchanged.
+- Retain the previously verified Foundry build 14.371 and existing Foundry/D&D5e support bounds and required dependencies.
+- All 178 automated tests passed. Post-fix live Dev1 verification was explicitly waived by Troy for this hotfix; it remains outstanding.
