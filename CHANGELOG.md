@@ -1,5 +1,12 @@
 # Morelord Game Master Changelog
 
+## 0.6.3
+
+### Fixes
+
+- All six tray window patches now use Core's libWrapper-aware registration, fixing non-libWrapper conflict warnings with Monk's Little Details. Requires Morelord Core 0.10.3 or newer.
+- libWrapper remains optional; worlds without it retain the existing window behavior.
+
 ## 0.6.2
 
 ### Fixed

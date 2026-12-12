@@ -388,3 +388,49 @@ test('Situation editors and Core pickers are tray popups', () => {
  assert.equal(isTrayPopup(new SituationsApp(), {}), true);
  assert.equal(isTrayPopup(new OptionPickerApp(), {}), true);
 });
+
+
+test('libWrapper owns tray patches and preserves another wrapper and return values', () => {
+  let nativeCalls = 0, companionCalls = 0;
+  const result = {position: true};
+  class ApplicationV2 {
+    setPosition(value) { nativeCalls++; assert.equal(value, result); return result; }
+    bringToFront() {}
+    render() {}
+    renderChild() {}
+  }
+  class Application { bringToTop() {} setPosition() {} }
+  const native = ApplicationV2.prototype.setPosition;
+  ApplicationV2.prototype.setPosition = function (...args) {
+    companionCalls++;
+    return native.apply(this, args);
+  };
+  const calls = [];
+  const env = {
+    foundry: {applications: {api: {ApplicationV2}}, appv1: {api: {Application}}},
+    document: {documentElement: {}, defaultView: {getComputedStyle: () => ({getPropertyValue: () => ''})}},
+    libWrapper: {register(id, target, wrapper, type) {
+      calls.push({id, target, type});
+      const parts = target.split('.');
+      const name = parts.pop();
+      const object = parts.reduce((value, key) => value[key], env);
+      const previous = object[name];
+      object[name] = function (...args) { return wrapper.call(this, previous.bind(this), ...args); };
+    }}
+  };
+  installTrayStack(element('DIV', 1100), env);
+  installTrayStack(element('DIV', 1100), env);
+  assert.equal(calls.length, 6, 'Each patch registers once.');
+  assert.ok(calls.every(call => call.id === 'morelord-game-master' && call.type === 'WRAPPER'));
+  assert.ok(calls.some(call => call.target === 'foundry.applications.api.ApplicationV2.prototype.setPosition'));
+  assert.equal(new ApplicationV2().setPosition(result), result);
+  assert.equal(nativeCalls, 1);
+  assert.equal(companionCalls, 1);
+});
+
+
+test('tray patches use Core registration instead of replacing shared methods',()=>{
+  const source=readFileSync(new URL('../scripts/tray-stack.mjs',import.meta.url),'utf8');
+  assert.match(source,/import \{registerMethodWrapper\}/);
+  assert.doesNotMatch(source,/object\[name\]\s*=/);
+});

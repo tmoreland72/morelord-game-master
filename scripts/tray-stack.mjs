@@ -18,7 +18,7 @@
 // frame, and a stylesheet rule keeps a body-level roll dialog above the tray
 // when that later assignment wins.
 
-const WRAPPED = Symbol("mlgmTrayStack");
+import {registerMethodWrapper} from "../../morelord-core/scripts/ui/method-wrapper.js";
 const hooked = new WeakSet();
 const POPUP_CLASS_NAMES = new Set([
   "SituationsApp",
@@ -189,19 +189,17 @@ function cssNumber(view, element, name, fallback) {
   return Number.isFinite(value) ? value : fallback;
 }
 
-function wrap(object, name, after) {
-  const original = object?.[name];
-  if (typeof original !== "function" || original[WRAPPED]) return;
-  function stacked(...args) {
-    const result = original.apply(this, args);
+function wrap(name, after, env, target) {
+  function stacked(wrapped, ...args) {
+    const result = wrapped(...args);
     // Stacking runs after the module's own render. A bad window is skipped
     // there; this guard keeps that window's return value if stacking still fails.
     try { after(this, args, result); }
     catch { /* A third-party window keeps the result of its own render. */ }
     return result;
   }
-  stacked[WRAPPED] = true;
-  object[name] = stacked;
+  // libWrapper attributes registration to the module making the immediate call.
+  registerMethodWrapper("morelord-game-master", `${target}.${name}`, stacked, "WRAPPER", env, (...args) => env.libWrapper.register(...args));
 }
 
 function legacyDialog(foundry) {
@@ -322,18 +320,19 @@ export function installTrayStack(root, env = globalThis) {
     settle(subject);
     Promise.resolve(result).then(() => settle(subject), () => {});
   };
-  wrap(ApplicationV2.prototype, "bringToFront", app => settle(app));
-  wrap(ApplicationV2.prototype, "setPosition", app => settle(app));
-  wrap(ApplicationV2.prototype, "render", afterStack);
-  wrap(ApplicationV2.prototype, "renderChild", (_parent, args, result) => {
+  const wrapV2 = (name, after) => wrap(name, after, env, "foundry.applications.api.ApplicationV2.prototype");
+  wrapV2("bringToFront", app => settle(app));
+  wrapV2("setPosition", app => settle(app));
+  wrapV2("render", afterStack);
+  wrapV2("renderChild", (_parent, args, result) => {
     const child = args?.[0];
     settle(child);
     Promise.resolve(result).then(() => settle(child), () => {});
   });
   const ApplicationV1 = foundry.appv1?.api?.Application;
   if (ApplicationV1?.prototype && ApplicationV1 !== ApplicationV2) {
-    wrap(ApplicationV1.prototype, "bringToTop", app => settle(app));
-    wrap(ApplicationV1.prototype, "setPosition", app => settle(app));
+    wrap("bringToTop", app => settle(app), env, "foundry.appv1.api.Application.prototype");
+    wrap("setPosition", app => settle(app), env, "foundry.appv1.api.Application.prototype");
   }
   const hooks = env.Hooks;
   if (hooks && typeof hooks.on === "function" && !hooked.has(hooks)) {
