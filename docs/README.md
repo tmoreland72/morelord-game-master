@@ -18,8 +18,6 @@ Requires Foundry VTT v14 or newer, the D&D 5e system 6.0 or newer, and Morelord 
 
 As a GM, click the **Game Master** handle at the bottom of the screen, or press **Alt+G**. You can change the shortcut in Foundry's keybinding settings. The screen opens as a tray above the canvas and ordinary Foundry windows, with dialogs above the tray, so you can keep working while it is open.
 
-With Core 0.10.3 or newer, Game Master's six tray window patches use libWrapper when it is enabled. This fixes unregistered wrapping warnings with Monk's Little Details while preserving its monitor placement. libWrapper remains optional. After updating both modules, reload Foundry.
-
 ## Player Settings
 
 Choose the characters in scope once. Party requests and party bulk actions use that scope. **Selected tokens** checks use the selected character or NPC actors without requiring party membership. The heading matches the other sections in the tray.
