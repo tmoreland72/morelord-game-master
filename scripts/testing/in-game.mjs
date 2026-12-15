@@ -79,7 +79,7 @@ export const gameMasterChecks=[{
       assert(actor.system.attributes.death.success===deathBefore.success && actor.system.attributes.death.failure===deathBefore.failure && actor.system.attributes.hp.value===0,"Blind death saves do not disclose outcome through actor updates.");
       if (specialties && drakkenheimContentActive()) {
       const search=await createRequest({kind:'delerium',zoneId:'outer',actorIds:[actor.id]});requests.push(search.id);
-      await rollRequest(search.id,actor.id,'inv');
+      await rollRequest(search.id,actor.id,'arc');
       await wait(()=>game.messages.some(m=>m.getFlag(ID,'search')?.requestId===search.id),"Delerium summary after dice animation");
       assert(game.messages.some(m=>m.getFlag(ID,'search')?.requestId===search.id),"Delerium search creates its private summary.");
       }

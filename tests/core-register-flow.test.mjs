@@ -38,7 +38,7 @@ function chatRoot(content) {
   return root;
 }
 
-function world({core = "real"} = {}) {
+function world({core = "real", legacySearch = false} = {}) {
   const events = new Map();
   globalThis.Hooks = {on(name, fn) { events.set(name, [...(events.get(name) ?? []), fn]); return fn; }, off() {}, call() {}};
   const gm = {id: "gm", isGM: true, active: true, name: "GM"}, player = {id: "player", isGM: false, active: true, name: "Pat"}, other = {id: "other", isGM: true, active: true, name: "Other GM"};
@@ -63,7 +63,7 @@ function world({core = "real"} = {}) {
     constructor(formula) { this.formula = formula; }
     get total() { return totals.get(this); }
     async evaluate() { totals.set(this, faces.length ? faces.shift() : 1); this._evaluated = true; rolled.push({formula: this.formula, by: game.user.id}); return this; }
-    static fromData(data) { const roll = new this(data.formula); totals.set(roll, data.total ?? data.terms?.[0]?.results?.reduce((sum, result) => sum + result.result, 0)); return roll; }
+    static fromData(data) { const roll = new this(data.formula); roll._evaluated = data.evaluated === true; totals.set(roll, data.total ?? data.terms?.[0]?.results?.reduce((sum, result) => sum + result.result, 0)); return roll; }
     toJSON() { return {formula: this.formula, total: this.total, evaluated: true}; }
   };
   // Foundry 14 clears the whisper of a message created in public mode, and Dice So Nice animates when an update carries rolls.
@@ -78,7 +78,7 @@ function world({core = "real"} = {}) {
         async update(patch) {
           updates.push(patch);
           if ("rolls" in patch) animations.push({speaker: patch.speaker ?? this.speaker, count: patch.rolls.length});
-          for (const [path, value] of Object.entries(patch)) { const parts = path.split("."); let target = this; for (const part of parts.slice(0, -1)) target = target[part] ??= {}; target[parts.at(-1)] = structuredClone(value); }
+          for (const [path, value] of Object.entries(patch)) { const parts = path.split("."); let target = this; for (const part of parts.slice(0, -1)) target = target[part] ??= {}; const key = parts.at(-1); if (key.startsWith("-=")) delete target[key.slice(2)]; else target[key] = structuredClone(value); }
         }};
       game.messages.set(message.id, message);
       return message;
@@ -96,6 +96,7 @@ function world({core = "real"} = {}) {
   const cards = core === "real" ? chat : releasedCoreCards(chat);
   globalThis.MorelordCore = {users: {...users, list: users.listUsers}, ui: {participation, actorIdentity}, rolls: {skill() {}}, socket: transport, currency, inventory: {addItems}, deleriumSearch, chatRequests: cards};
   if (core === "real") chat.start();
+  if (legacySearch) ChatMessage.create({content:'<section class="ml-core-roll-request"><button data-ml-core-roll="normal">Roll</button></section>',flags:{[ID]:{request:{kind:"delerium",actorIds:[actor.id],completed:[],dc:10,searchSession:{id:"saved",zone:{name:"Outer City",dc:10}}}},[CORE]:{rollRequest:{type:ID+".delerium",entries:{}},keep:"preserved"}}});
   initializeRequests();
   registerRequestRenderers();
   const render = (message, as = player) => { const previous = game.user; game.user = as; try { const root = chatRoot(message.content); for (const hook of events.get("renderChatMessageHTML")) hook(message, root); return root; } finally { game.user = previous; } };
@@ -277,4 +278,76 @@ test("without Core's entry APIs the older request and hoard cards and the roll c
   const skill = await createRequest({kind: "encounter", die: 8, actorIds: [w.actor.id]});
   assert.equal(skill.getFlag(CORE, "rollRequest"), undefined);
   assert.equal(w.chat.preparers.size, 0);
+});
+
+test("saved Delerium requests lose duplicate roll controls without losing pending state or unrelated flags", () => {
+  const w = world({legacySearch:true});
+  const message = game.messages.find(message => message.getFlag(ID,"request")?.kind === "delerium");
+  assert.equal(message.getFlag(CORE,"rollRequest"), undefined);
+  assert.equal(message.getFlag(CORE,"keep"), "preserved");
+  assert.equal(message.getFlag(ID,"request").searchSession.id, "saved");
+  assert.deepEqual(message.getFlag(ID,"request").completed, []);
+  assert.deepEqual(message.whisper, ["gm","other"]);
+  assert.match(message.content, /data-mlgm-search-progress/);
+  assert.doesNotMatch(message.content, /data-ml-core-roll|data-mlgm-actor/);
+  assert.equal(game.messages.size, 1);
+});
+
+test("Delerium opens Core's character window, cancels without submission, and sends one native Arcana roll", async () => {
+  const w = world();
+  const windows = [];
+  foundry.applications = {api: {ApplicationV2: class {
+    constructor(options) { this.options = options; windows.push(this); }
+    async render() { return this; }
+    async close() {}
+    async _onRender() {}
+    async _prepareContext() { return {}; }
+  }, HandlebarsApplicationMixin: Base => Base}};
+  foundry.utils.mergeObject = (a, b) => ({...a, ...b});
+  game.modules.set("drakkenheim-monsters", {id:"drakkenheim-monsters", active:true});
+  globalThis.canvas = {scene:{id:"scene",name:"Test"}};
+  let cancelled = true, nativeCalls = 0;
+  MorelordCore.rolls.skill = async (actor, skill, options) => {
+    nativeCalls++;
+    assert.equal(actor, w.actor);
+    assert.equal(skill, "arc");
+    assert.equal(options.dc, 10);
+    assert.equal(options.configure, true);
+    assert.equal(options.create, false);
+    const roll = Roll.fromData({formula:"1d20+4",total:14});
+    roll._evaluated = true;
+    return cancelled ? {cancelled:true} : {roll};
+  };
+  const message = await createRequest({kind:"delerium",zoneId:"outer",actorIds:[w.actor.id],blind:true});
+  const app = windows.findLast(app => app.constructor.PARTS.content.template.endsWith("delerium-search-player.hbs"));
+  assert.equal(w.calls.at(-1).targetUserId, w.player.id);
+  assert.equal(app.constructor.PARTS.content.template, "modules/morelord-core/templates/delerium-search-player.hbs");
+  assert.deepEqual((await app._prepareContext({})).skills.map(skill => skill.id), ["arc"]);
+  let click;
+  const button = {dataset:{skill:"arc"},isConnected:true,addEventListener: (_type, fn) => { click = fn; }};
+  app.element = {querySelector: () => null,querySelectorAll: selector => selector === "[data-action='roll']" ? [button] : []};
+  await app._onRender({}, {});
+  game.user = w.player;
+  await click({currentTarget:button});
+  assert.equal(game.messages.filter(row => row.getFlag(ID,"result")).length, 0);
+  cancelled = false;
+  await click({currentTarget:button});
+  await click({currentTarget:button});
+  assert.equal(nativeCalls, 2, "Cancel then submit makes two dialogs; a completed window cannot roll again.");
+  const results = game.messages.filter(row => row.getFlag(ID,"result"));
+  assert.equal(results.length, 1);
+  assert.equal(results[0].rolls[0].total, 14);
+  assert.equal(results[0].blind, true);
+  assert.deepEqual(results[0].whisper, ["gm","other"]);
+  assert.equal(w.rolled.length, 0, "The GM never rerolls the submitted dice.");
+  assert.equal(message.getFlag(CORE, "rollRequest"), undefined);
+  assert.doesNotMatch(message.content, /data-ml-core-roll|data-mlgm-actor/);
+  assert.deepEqual(message.getFlag(ID, "request").completed, [w.actor.id]);
+  assert.equal(app.searchState.status, "submitted");
+  game.user = w.gm;
+  w.player.active = false;
+  game.users = collection([game.users.get("other"), w.gm, w.player]);
+  await createRequest({kind:"delerium",zoneId:"inner",actorIds:[w.actor.id]});
+  assert.equal(w.calls.at(-1).targetUserId, w.gm.id, "Disconnected characters route to the initiating GM even when another GM is first.");
+  assert.equal(windows.findLast(app => app.session).session.zone.dc, 15);
 });

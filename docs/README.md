@@ -14,7 +14,7 @@ Morelord Game Master is free. Every DM needs a screen. This one lives inside Fou
 
 ## Setup
 
-Requires Foundry VTT v14 or newer, the D&D 5e system 6.0 or newer, and Morelord Core 0.10.3 or newer. Enable Core and Game Master in your world. Delerium Search also needs one of `drakkenheim-core`, `drakkenheim-monsters`, or `drakkenheim-scgd` active.
+Requires Foundry VTT v14 or newer, the D&D 5e system 6.0 or newer, and Morelord Core 0.11.0 or newer. Enable Core and Game Master in your world. Delerium Search also needs one of `drakkenheim-core`, `drakkenheim-monsters`, or `drakkenheim-scgd` active.
 
 As a GM, click the **Game Master** handle at the bottom of the screen, or press **Alt+G**. You can change the shortcut in Foundry's keybinding settings. The screen opens as a tray above the canvas and ordinary Foundry windows, with dialogs above the tray, so you can keep working while it is open.
 
@@ -32,7 +32,7 @@ Turn on **Blind roll** to keep results and summaries visible only to GMs and Ass
 
 ## Bulk Actions
 
-Coins and XP share the first row. Inspiration and Prototype Token Sync share the next. Undo Last Action is one right-aligned button between the tab bar and those sections. It is disabled when nothing can be undone, and that state updates as soon as an undoable action is stored or undone. Each row is only as tall as its tallest card. Every label sits above its control, lined up on the left. Selects are wide enough for their longest choice. Coins puts the coin amounts, Clear, and Apply on the line under Action. XP puts Action and Apply on one line and Amount on the next line, with the label above the field. Inspiration puts Action and Apply together the same way. Card titles stay on one line. Prototype Token Sync uses that same row: Target above its select, then Apply. Party, Selected Tokens, and All Tokens are the choices. All Tokens includes NPC tokens on the scene. Token Disposition, Token Vision, Token Display Bars, and Token Display Name use the same card row as the other bulk actions. Each one has a title, then Target and the setting with labels above the selects, then Apply. Target is All Tokens on Current Scene or Selected Tokens. Apply updates those scene tokens in one batch. An empty target warns. Undo restores the previous token fields.
+Coins and XP share the first row. Inspiration and Prototype Token Sync share the next. Undo Last Action appears first, aligned left with an Undo icon. It is disabled when nothing can be undone, and that state updates as soon as an undoable action is stored or undone. Each row is only as tall as its tallest card. Every label sits above its control, lined up on the left. Selects are wide enough for their longest choice. Coins puts the coin amounts, Clear, and Apply on the line under Action. XP puts Action and Apply on one line and Amount on the next line, with the label above the field. Inspiration puts Action and Apply together the same way. Card titles stay on one line. Prototype Token Sync uses that same row: Target above its select, then Apply. Party, Selected Tokens, and All Tokens are the choices. All Tokens includes NPC tokens on the scene. Token Disposition, Token Vision, Token Display Bars, and Token Display Name use the same card row as the other bulk actions. Each one has a title, then Target and the setting with labels above the selects, then Apply. Target is All Tokens on Current Scene or Selected Tokens. Apply updates those scene tokens in one batch. An empty target warns. Undo restores the previous token fields.
 
 Enter coins once, then split them amongst the party, give the amount to each member, or take coins back. Removal uses personal coins first, then the shared party purse, and reports any shortfall in chat. You can also grant or set XP, grant or clear Heroic Inspiration, and copy prototype tokens for the party, the selected tokens, or every token on the scene, including NPCs.
 
@@ -74,7 +74,7 @@ These additions are in development after version 0.5.5.
 
 In **Roll Requests**, configure **Type**, **Skill** or **Ability**, **DC**, **Who rolls**, **Character** when shown, and **Blind roll**, then click the disk button **Save roll request preset**. The **Save Roll Request Preset** dialog asks for **Name**: enter a name of 1 to 100 characters after trimming leading and trailing whitespace and click **Save**. Closing cancels. Saving sends no roll request. Reusing an existing name updates that preset without changing its ID.
 
-After the first save, **Saved Roll Requests** appears immediately below the check builder. Each compact card shows the name, a dice button **Roll [name]**, and **Delete [name]**. Roll sends a fresh chat request using the saved fields. **Party** and **Selected tokens** resolve the currently eligible party or currently selected character or NPC token actors each time, without a party-membership requirement; **One character** retains its chosen character. If that character is missing, choose it again in the builder and save under the same name. Card helper text shows the saved check and type, DC (or **No DC**), and recipient scope or chosen character. The top-right visibility icon is an eye with a slash for **Blind roll**, or an open eye for **Public roll**. Hover or focus the icon for its tooltip. Character names reflect current actor names; a deleted actor shows **missing character**. Cards reflow into fewer columns as the tray narrows, and long names wrap inside the card. The preset preserves a blank DC or a whole-number DC of 0 or more and its Blind roll choice. Presets are shared by GMs in this world, persist across reloads, and do not include results. Delete removes only the preset; already-sent requests remain available.
+After the first save, saved roll request cards appear at the top of Roll Requests in an orange section. Each compact card shows the name, a dice button **Roll [name]**, and **Delete [name]**. Roll sends a fresh chat request using the saved fields. **Party** and **Selected tokens** resolve the currently eligible party or currently selected character or NPC token actors each time, without a party-membership requirement; **One character** retains its chosen character. If that character is missing, choose it again in the builder and save under the same name. Card helper text shows the saved check and type, DC (or **No DC**), and recipient scope or chosen character. A small eye icon after the target identifies **Public roll** or **Blind roll**; Heart stays at the top right. Character names reflect current actor names; a deleted actor shows **missing character**. Cards reflow into fewer columns as the tray narrows, and long names wrap inside the card. The preset preserves a blank DC or a whole-number DC of 0 or more and its Blind roll choice. Presets are shared by GMs in this world, persist across reloads, and do not include results. Delete removes only the preset; already-sent requests remain available.
 
 **Pending Requests** appears at the very bottom of **Roll Requests**, below the specialty cards. It lists existing Game Master chat requests with outstanding characters, newest first. Each request shows its name and how many characters still owe a roll. **Open Chat Request** opens that original chat card without sending another request. Each character's dice button **Roll for [character]** opens the same card and starts its existing Roll workflow, including when the player's account is offline. A request that needs a choice, such as Delerium Search, opens its existing choice control for the GM to select before rolling. A missing character has a disabled control explaining that the actor no longer exists.
 
@@ -97,82 +97,125 @@ An unavailable remembered Death Save character offers **Open Roll Requests** and
 
 <div id="situations"></div>
 
-## Situations
+<span id="situations"></span>
 
-Available in version 0.6.0. Open the Game Master tray and choose **Situations**, immediately after **Roll Requests**, to see saved Situations directly. Asset action buttons are left-aligned and wrap onto additional rows. Distinct map, music-note, volume, book, and code icons identify Scene, Music, Ambience, Journal Entry, and Macro actions. Saved cards use a compact Situation name without the redundant section heading or Scene description. Expand a Situation to use its assigned actions and rewards. **Rewards** has a divider; the reward summary and recipient controls appear below it, with **Award Rewards** immediately beside the **Reward Recipient** dropdown. Narrow cards move the recipient controls below the summary while keeping the dropdown and award button together. **New Situation** opens a blank preparation form; **Edit** opens the selected Situation's form above the tray. Saving never activates a Scene, plays audio, runs a Macro, or grants rewards. **Situation Details**, **References**, **Sound**, and **Rewards** use Core’s collapsible sections and remember their open state. Coin denominations and XP use Core numeric controls in one row at wide widths, wrapping into additional rows in narrow windows; edit the number directly or use the up/down arrows. Narrow windows scroll that row horizontally. These GM-only world records are separate from saved Encounter Check scenarios.
+## Scenes
+
+**Scenes** follows **Sound** in the tray. Favorited Scenes appear first. Expand a Scene with the chevron before its name to use asset cards and award its rewards. **Play**, **Edit**, **Delete**, and **Heart** appear beside the Scene name. Scene forms use cards for Scene Details, Encounters, Journal Entries, Macros, Sound, XP, Coins, and Items.
+
+**Play** activates the assigned Foundry scene, opens journals, stops current sounds, starts assigned playlists and ambience, and runs macros marked **Start on Play**. The encounter and combat options below control the next steps. Playing a Scene from Favorites asks for confirmation.
 
 | Field or action | Values and effect |
 | --- | --- |
-| **New Situation** | Opens a blank form. |
-| **Edit** | Opens the saved Situation for changes. |
-| **Delete** | Confirms deletion of the preparation record. Assigned documents and previously awarded rewards remain. |
 | **Name** | Required, 1–120 characters. |
 | **GM Notes** | Optional text, up to 20,000 characters. |
-| **Assigned Scene**, **Drop a Scene here** | Drag a Scene from its directory onto this Core drop zone. Starts unassigned. Each drop replaces the assigned Scene. The assigned Scene fills the same drop area with its thumbnail as the background. Its top-right **Remove Scene** × or right-click **Remove** clears only the reference. Click the card to open Scene configuration; drop another Scene onto it to replace it. **Activate Scene** explicitly activates it from the saved list. |
-| **Journal Entries**, **Drop Journal Entries here** | Drag Journal Entries from their directory onto this Core drop zone. Starts empty; each distinct document is added once. Assigned entries use cards with a basic journal icon and a top-right remove ×; right-click **Remove** is also available. Click a card to inspect the entry. The add-more drop area stays below the cards. Removing a reference preserves the document. **Open Journal** opens it from the saved list. |
-| **Music** | Saved Music presets from Game Master's **Sound** tab only; **None** by default. **Play Music** uses the selected preset's playback and volume settings. |
-| **Ambience** | Saved Ambience presets from Game Master's **Sound** tab only; **None** by default. **Start Ambience** plays the saved layers and volumes. Music and ambience can play together. An unavailable preset remains identified until replaced; arbitrary Playlists are not offered. |
-| **Macros**, **Drop Macros here** | Drag Macros from their directory onto this Core drop zone. Starts empty; duplicates are ignored. Assigned Macros use their own icons on cards with a top-right remove × and right-click **Remove**. Click a card to inspect the Macro; this never executes it. The add-more drop area stays below the cards. Removing a reference preserves the Macro. **Run Macro** deliberately executes it from the saved list. Dropping never executes it. |
-| **Select Reward Items** | Opens the shared Buy-style catalog of world Items and allowed Item compendiums. Defaults to none. Includes mundane weapons and armor, consumables, tools, loot, containers, and magical equipment. Prepares one of each selected Item without buying or importing it. Configure Sources applies when browsing and granting rewards. |
-| **Platinum**, **Gold**, **Electrum**, **Silver**, **Copper** | Separate non-negative whole-number fields, each defaulting to **0**. Coins retain their denominations and go into the selected Actor's inventory through Core currency services. Existing gold-only preparations retain their value when edited. |
-| **XP** | Non-negative whole number, default **0**. A character receives the full amount. A Party's XP is split among its eligible character members, preserving the total including any remainder. Ignored-only characters and NPC members receive no XP. A Party with no eligible characters cannot receive an XP bundle. |
-| **Reward Recipient** | On the expanded saved Situation, **Choose a character or Party** by default. Select a participating character or a world Party/Group Actor. This execution choice is not saved. Items and coins go to that Actor, while Party XP goes to its eligible members. |
-| **Award Rewards** | Confirms the selected recipient and grants the prepared bundle. A bundle can be attempted once. Disabled until rewards are prepared, and disabled after any delivery attempt. |
-| **Documentation** | Opens this website guide in a new browser tab. |
-| **Cancel** | Closes the preparation form without saving. |
-| **Save Changes** | Validates, saves, and closes the form. Another GM's simultaneous changes must be reviewed before saving again. |
+| **Assigned Scene** | Drop a Foundry Scene into **Drop a Scene here**. Click its card to inspect it; **Remove Scene** clears the assignment. |
+| **Encounter** | **No Generated Encounter** by default. **Saved Encounter** and **Random Encounter** enable their preparation fields and require Morelord Encounters. |
+| **Saved Encounter** | Choose one saved encounter when Encounter is **Saved Encounter**. Play opens its generated roster for placement. |
+| **Difficulty** | **Easy**, **Standard** (default), **Hard**, or **Deadly**, matching the Encounters random encounter selector. |
+| **Encounter Type** | **Pack Skirmish**, **Boss Battle**, **Boss and Minions**, **The Horde**, **Elite Team / Mirror Team**, or **Random** (default). Random Encounter uses Encounters' current default monster sources and the selected player characters. |
+| **Auto Start Combat** | At the top of Encounters, with a short explanation. Off by default. Play creates a combat with all pre-existing character and NPC tokens on the assigned or currently viewed scene and rolls NPC initiative. Players roll their character initiative. The GM places remaining PCs and NPCs and starts round one manually. This toggle works with every Encounter option. |
+| **Journal Entries** | Drop Journal Entries into the drop area. Square cards open the entries, and flat remove buttons clear assignments. |
+| **Macros** | Drop Macros into the drop area. Square cards open the macros, and flat remove buttons clear assignments. **Start on Play** is off by default for each macro. |
+| **Sound: Playlists**, **Ambience** | Saved presets from Sound, each defaulting to **None**. These selectors share one row and fit their selected values. |
+| **XP** | A non-negative whole number, default **0**, split among the characters selected in Player Settings when rewards are awarded. |
+| **Platinum**, **Gold**, **Electrum**, **Silver**, **Copper** | Non-negative whole numbers, each defaulting to **0**. Enter the prepared amounts in Coins. |
+| **Items**, **Add Items** | Add Items opens the reward catalog. Selected quantities appear in Marketplace-style cart rows. |
+| Quantity controls | **+** adds one, **−** removes one, and the trash button removes the item. Quantities range from 1 to 999999. |
+| **Save Changes** | Saves the Scene and closes the editor. |
+| **Cancel** | Closes the editor and discards the draft. |
+| **Delete** | Confirms deletion of the saved Scene. |
 
-Award records survive reloads. **awarded** means delivery completed. **in-progress** or **needs-review** means delivery may have been interrupted: inspect the recipient inventory, currency, and affected characters' XP, then correct manually. Automatic retry is blocked because part of the bundle may already have arrived. Editing does not reset this protection. Campaign records remain if access or optional integrations become unavailable.
+### Awarding rewards
 
-For example, save tavern music and fireplace ambience on **Sound**, then prepare a confrontation with a Scene, two Journal Entries, those saved presets, a door-opening Macro, 2 Platinum, 5 Gold, and 120 XP. Expand it on **Situations**, run the assigned actions when needed, and award its bundle to a character or Party after resolution. Existing Sound controls stop playback.
+Expand a saved Scene to choose recipients. Each reward item appears in a card with a larger image and name, quantity subtext, and a recipient selector on the right. Click the image or name area to open item details. Choose a player character or an available Party actor for each item.
 
-`game.modules.get('morelord-game-master').api.openSituations(id)` opens the tray's saved list; an optional saved id expands that Situation. `api.editSituation(id)` opens the preparation form; omit the id to create one. `api.sounds.list('music')` and `api.sounds.list('ambience')` return Sound-tab preset ids and names. `api.sounds.play(id, kind)` plays an existing matching preset. Situations are campaign content, excluded from Core's configuration-only transfer. Reward attempts appear in Core's **Recent Activity** for permitted recipients; players see generic reward labels without GM names or notes.
+The prepared coin amounts appear beside **Coin recipient**. Choose **Split among player characters** (default), a player character, or an available Party actor. **Award Rewards** confirms and delivers the chosen items, coins, and XP. Each saved Scene's rewards can be attempted once. If delivery is interrupted, review the listed recipients' inventories, currency, and XP before correcting the award manually.
 
-Scene, Journal Entry, and Macro drops update only the draft; **Save Changes** persists the references and **Cancel** discards edits. Drop zones reject the wrong document type, unavailable documents, and sources excluded by Configure Sources. Scene drops never activate a Scene; Macro drops never run it. Existing references remain editable.
+For example, prepare four healing potions and 20 Gold, then save the Scene. When awarding, select the Party actor for the potions and **Split among player characters** for the coins.
 
 ### Reward catalog
 
-**Select Reward Items** uses the familiar Marketplace Buy layout: filters on the left, paginated Items in the center, and selected **Rewards** on the right. Marketplace need not be active; this catalog is provided by Core. The reward catalog includes physical Items regardless of sale availability or whether they have a price. Spells, feats, class features and Actor documents are not reward Items in this catalog. Existing saved references remain preserved until removed.
+**Add Items** opens the catalog with filters on the left, item results in the center, and the **Rewards** cart on the right. It includes physical world Items and Item compendiums permitted by D&D 5e **Configure Sources**.
 
 | Field or action | Values and effect |
 | --- | --- |
-| **Refresh Catalog** | Reloads world Items and currently allowed Item compendium indexes. Retains the current selection and filters. Failed compendiums are reported without hiding successful results. |
-| **Search** | Empty by default. Matches Item names; press Enter to apply. **Clear Search** removes the search text. |
-| **Filters** | Shared collapsible sidebar. Remembers its open state separately from Marketplace Buy. |
-| **Clear all filters** | Appears when a filter is active. Resets search, price, rarity, type, source, property, mastery and attunement filters. |
-| **Any**, **Include**, **Exclude** | The filter-state key. Each facet button cycles from no filter to inclusion, then exclusion, then no filter. Several inclusions within a group match any included value; exclusions remove matching Items. |
-| **Price (gp)**, **Min**, **Max** | Optional non-negative whole-number bounds, both blank by default. Inclusive list-value range; values are reference information and are not charged. |
-| **Rarity** | Available rarities, including **Mundane**, with counts. Defaults to no restriction. |
+| **Refresh Catalog** | Reloads available items while retaining selections and filters. |
+| **Search**, **Clear Search** | Search item names, then press Enter. Clear Search resets the text. |
+| **Filters**, **Clear Filters** | Narrow results by available facets. Clear Filters restores their defaults. |
+| **Minimum Price (gp)**, **Maximum Price (gp)** | Optional catalog price limits, empty by default. |
 | **Attunement** | **Any** by default, **Required**, or **Not Required**. |
-| **Item Type** | Available physical Item types, including weapons and equipment/armor. Defaults to no restriction. |
-| **Category** | Type-specific categories shown when relevant to included types. |
-| **Weapon Class**, **Weapon Range**, **Weapon Properties**, **Weapon Masteries** | Conditional weapon facets. Defaults to no restriction. |
-| **Source** | Narrows currently allowed sources. It cannot restore a pack excluded by D&D Configure Sources. World Items are included alongside allowed compendium Items. |
-| **Item**, **Rarity**, **List Price**, **Source** | Catalog columns. Item names open a read-only preview; price is informational. Long values truncate with ellipses. |
-| **Previous page**, **Next page** | Navigate 30 Items per page. Page boundaries disable the corresponding control. |
-| **Add Reward** | Adds one copy of that Item to the selection. Changes to **Added** and disables duplicate addition while selected. It does not buy, import, or grant an Item. |
-| **Rewards**, **Quantity: 1** | Selected Item references. The named remove × removes an Item from this selection. |
-| **Confirm Rewards** | Applies the selected references to the Situation draft. **Save Changes** still persists the draft; **Award Rewards** later grants the bundle. |
-| **Cancel** | Closes the picker without applying its selection. |
+| **Item Type**, **Category**, **Rarity**, **Source** | Narrow results by the selected facets. |
+| **Weapon Class**, **Weapon Range**, **Weapon Properties**, **Weapon Masteries** | Additional filters available when applicable to the selected types. |
+| **Item**, **Rarity**, **List Price**, **Source** | Item results. Click an item name to preview it. |
+| **Previous page**, **Next page** | Move through 30 items per page. |
+| **+** | Adds one of the item to Rewards. The adjacent quantity shows how many are selected. |
+| **Rewards**, **Qty** | Selected items use cart rows with increment, decrement, and remove controls. Long item names end with ellipses; click a name to preview the item. |
+| **Confirm Rewards** | Applies selected quantities to the Scene draft. |
+| **Cancel** | Closes the catalog and discards its pending selection. |
 
-For example, search **Longsword**, include **Mundane** in **Rarity**, select **Add Reward**, then **Confirm Rewards**. The weapon can come directly from an allowed compendium; importing it into the world first is unnecessary. No Actor inventory or currency changes until **Award Rewards** is confirmed for the saved Situation.
+For example, add four healing potions, confirm the quantities, and save the Scene. Expand its saved entry to choose the Party actor as the item recipient before awarding.
 
 <div id="game-master-pop-out"></div>
 
 ## Pop Out Game Master
 
-Available in version 0.6.0. The icon-only **Documentation** book button appears before the dock/undock control in the Game Master header. **Pop Out** uses Foundry’s standard arrow-out-of-square icon at the far-right edge; **Dock in Foundry** replaces it with the standard arrow-into-square icon when detached. Hover labels and accessible names identify each control. **Pop Out** in the Game Master header moves the entire panel into a separate browser window using Foundry 14's native detached-window support. All nine tabs remain available in the same GM session. The Foundry Scene stays visible in the original window. Keep that original Foundry tab open and allow browser popups for your Foundry server.
+Available in version 0.6.0. The icon-only **Documentation** book button appears before the dock/undock control in the Game Master header. **Pop Out** uses Foundry’s standard arrow-out-of-square icon at the far-right edge; **Dock in Foundry** replaces it with the standard arrow-into-square icon when detached. Hover labels and accessible names identify each control. **Pop Out** in the Game Master header moves the entire panel into a separate browser window using Foundry 14's native detached-window support. All enabled tabs remain available in the same GM session. The Foundry Scene stays visible in the original window. Keep that original Foundry tab open and allow browser popups for your Foundry server.
 
-**Dock in Foundry** returns the panel to its original tray while retaining the selected tab and in-panel input values. Closing the detached browser window also restores the panel; restoration can take about a second. Escape in the detached panel docks it rather than leaving an inaccessible collapsed panel. Game Master dialogs and Situation editing open in the detached window. Opening a detached window does not create another Foundry login or copy campaign records.
+**Dock in Foundry** returns the panel to its original tray while retaining the selected tab and in-panel input values. Closing the detached browser window also restores the panel; restoration can take about a second. Escape in the detached panel docks it rather than leaving an inaccessible collapsed panel. Game Master dialogs and Scene editing open in the detached window. Opening a detached window does not create another Foundry login or copy campaign records.
 
 `game.modules.get('morelord-game-master').api.popOut()` performs the same GM-only action as **Pop Out**. The detached state is temporary UI state, with no new world setting. A blocked popup leaves the original tray available and Foundry reports the blocker.
 
 
-### Situation list refresh (version 0.6.1)
+### Scene list refresh (version 0.6.1)
 
-**Save Changes** displays a newly saved Situation immediately in the open **Situations** tab, including the first Situation saved in a world. Saving edits updates the card, and confirming **Delete** removes it immediately. No Foundry refresh or reopening of the tab is required. Existing Situations and reward records are preserved.
+**Save Changes** displays a newly saved Scene immediately in the open **Scenes** tab, including the first Scene saved in a world. Saving edits updates the card, and confirming **Delete** removes it immediately. No Foundry refresh or reopening of the tab is required. Existing Scenes and reward records are preserved.
 
 
-### Situation editor package repair (version 0.6.2)
+### Scene editor package repair (version 0.6.2)
 
-Version 0.6.2 restores the required Situation editor template to the installed package. If **New Situation** or **Edit** reports that `templates/situations.hbs` cannot be loaded, update Game Master to 0.6.2 and refresh Foundry once. Existing saved Situations and reward records are preserved. The immediate list-refresh correction from 0.6.1 is included.
+Version 0.6.2 restores the required Scene editor template to the installed package. If **New Scene** or **Edit** reports that `templates/situations.hbs` cannot be loaded, update Game Master to 0.6.2 and refresh Foundry once. Existing saved Scenes and reward records are preserved. The immediate list-refresh correction from 0.6.1 is included.
+
+
+### Delerium Search rolls
+
+The GM’s **Delerium Search** progress page shows every selected character and their status. Pending characters have **Reopen Window** when a player is connected, or **Roll as GM** when offline. The same page is used by Game Master’s Delerium Search request. **Cancel Search** cancels unresolved work and closes the character windows, preserving earlier chat rolls. **Finalize Search** requires every character to roll or decline; after completion it becomes **Open Search Results**. The private chat record has **Open Search Progress** to recover the page; individual roll and reopen controls live on the page. Native roll cancellation leaves a request pending and retries reuse submitted dice.
+
+Choose **Search area**: **Outer City - DC 10** (default) or **Inner City - DC 15**, then use the **Delerium Search** dice button for the Player Settings party. Each assigned player receives Core’s **Delerium Search** character window, the same window used by Craftworks. The **Arcana** button shows the character’s modifier and opens the native D&D skill roll dialog; cancelling leaves the search pending. **Decline** skips that character, and **Close** leaves an unanswered request pending. The GM receives the window for offline characters. Delerium Search creates no public chat roll-request card: all roll and decline actions are in the character window. A private GM progress record provides **Open Search Progress** to recover the page. Existing search request cards are converted to that private record on reload; recorded rolls and outcomes are preserved.
+
+Only Intelligence (Arcana) finds delerium. Meeting the DC earns one success; exceeding it by 5 or more earns two successes. A natural 20 uses the total and has no automatic success or bonus success. For example, Outer City totals of 10–14 earn one success, and totals of 15 or higher earn two. Inner City totals of 15–19 earn one, and totals of 20 or higher earn two. History searches for specific buildings, Nature searches areas such as Queen’s Park, and Survival tracks people or monsters; those are separate skill requests, not Delerium Search choices.
+
+**Blind roll** preserves GM-only results and summaries. Each character rolls once on the requesting client; the GM records those dice without rerolling. After all selected characters roll or decline, the search totals its successes and failures. Two failures require a random encounter. **Finalize / open search results (GM)** opens the results after completion. **Open Search Results** opens Core’s **Delerium Search Results**: choose **Recipient** and use **Roll & Award All Delerium** to give the earned items to a character or Group. Three successes award `3d6` Delerium Chips; four also award `1d6` Fragments; five or more also award one Shard. Each search can be awarded once.
+
+
+Delerium Search chat results use Core’s shared **Character**, **Roll**, and **Result** table in both Game Master and Craftworks. The summary includes the area DC, successes, failures, random-encounter outcome, rewards, and **Open Search Results**.
+
+## Favorites and enabled tabs
+
+Heart saved roll requests, specialty roll requests, Scenes, saved Bulk Actions, macros, playlists, or ambience to add them to **Favorites**. Favorites are shared across GMs. When at least one asset is favorited and Favorites is enabled, opening the tray selects Favorites by default.
+
+Favorites use one compact grid. Each card shows its source tab next to the icon. Click anywhere on the card to run its action; the flat Heart button toggles its favorite status. Scene cards ask for confirmation before playing. Macro cards show their **Start on Load** indicators alongside their labels.
+
+**Enabled Tabs** is the first card in the GM Settings grid, with the same width as the other settings sections. Each tool tab starts enabled. Checkbox changes apply to every GM in the world. **GM Settings** and **Player Settings** remain available for configuration.
+
+## Saved Bulk Actions
+
+Use the Save icon next to a Bulk Action's Play button to save its current configuration under a **Name**. Names contain 1–100 characters. Saving under the same name updates that saved action. Saved cards appear in an orange section at the top of Bulk Actions, with Play, Heart, and Delete controls. Play applies the action to the current eligible targets.
+
+**Undo Last Action** appears first, aligned left with an Undo icon. It restores the most recent supported bulk change. Hover a disabled Undo control to see why it is unavailable.
+
+### Inspiration targets
+
+In **Bulk Actions → Inspiration**, **Target** defaults to **Party**, using the characters selected in Player Settings. **Selected Tokens** applies to the selected character tokens. **Individual** shows a **Character** selector. **Action** is **Grant Heroic Inspiration** or **Clear Heroic Inspiration**. Saved Inspiration actions remember the target choice; Selected Tokens uses the current selection when played.
+
+The Coins card uses compact amount fields with Run, Clear, and Save icons on the same row. Sound shows responsive Playlist cards followed by Ambience cards, with Add buttons that fit their text. **Stop All Sound** follows the individual and category Stop controls.
+
+Item names open readable previews above their parent form. Popped-out Game Master forms and previews use the detached browser's normal window ordering.
+
+### Sound volume sliders and action rows
+
+**All track volumes (%)** and **Ambience volume (%)** use sliders from **0%** to **100%**, in whole percentages. The percentage appears beside each slider. The defaults are **25%** for all tracks and **40%** for ambience; each slider remembers its last applied value. **Set All Track Volumes** applies the chosen percentage to playlist tracks; **Set Ambience Volumes** applies it to playing ambience. Sound card headers use normal text, with sound names in smaller subtext.
+
+Bulk Coins fields keep visible space between denominations and their increment controls. Inspiration, Token Vision, and Token Disposition place Target above their Action controls.
+
+Reward item details can be opened directly from saved Scenes, including items that have not yet been opened during the current session. Click the item image or name area on its reward card.

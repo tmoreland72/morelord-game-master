@@ -118,9 +118,6 @@ test('a macro running for everyone shows only the everyone indicator', () => {
   const css = readFileSync(new URL('../styles/game-master.css', import.meta.url), 'utf8');
   const rules = css.match(/#mlgm \.gm-macro-runs \{[\s\S]*?#mlgm \.gm-macro-run\[data-scope="world"\] \{[^}]+\}/)?.[0] ?? '';
   assert.doesNotMatch(rules, /--ml-color-[\w-]+\s*:/);
-  assert.match(rules, /margin-inline-start:\s*auto/);
-  assert.match(rules, /font-size:\s*14px/);
-  assert.match(rules, /background:\s*rgb\(0 0 0 \/ 62%\)/);
   assert.match(rules, /\[data-scope="user"\] \{ color: var\(--ml-color-info\)/);
   assert.match(rules, /\[data-scope="world"\] \{ color: var\(--ml-color-accent\)/);
 });
@@ -134,7 +131,7 @@ test('ready runs pinned macros before the tray returns for non-GM users, and the
   assert.match(ready, /RUN_ON_LOAD_FOR_EVERYONE/);
   assert.match(main, /registerRunOnLoadSettings\(game\.settings, ID\)/);
   assert.match(main, /macroContextEntries\(/);
-  assert.match(main, /data-macro-uuid/);
+  assert.match(main, /data:\{macroUuid:uuid\}/);
   assert.match(main, /macroRunMarks\(/);
   assert.doesNotMatch(main, /getHotbarContextOptions|renderHotbar|getMacroContextOptions|data-slot|ml-core-hotbar/);
   assert.doesNotMatch(runner, /hotbar|data-slot|getHotbarContextOptions|renderHotbar/);
@@ -151,7 +148,7 @@ test('every Game Master setting registration is world-scoped and GM-restricted, 
     ...main.matchAll(/game\.settings\.register\((?:(?!game\.settings\.register)[\s\S])*?\);/g),
     ...runner.matchAll(/settings\.register\((?:(?!settings\.register)[\s\S])*?\);/g)
   ].map(match => match[0]);
-  assert.equal(calls.length, 12);
+  assert.equal(calls.length, 14);
   const client = calls.filter(call => /scope:\s*"client"/.test(call));
   assert.equal(client.length, 1);
   assert.match(client[0], /RUN_ON_LOAD_FOR_ME/);

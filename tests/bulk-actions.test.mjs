@@ -6,7 +6,7 @@ import {BULK_UNDO, readBulkUndo, writeBulkUndo} from '../scripts/bulk-undo.mjs';
 import {applyBulkCoins, initializeBulkCoins} from '../scripts/bulk-coins.mjs';
 import {
   TOKEN_FIELDS, applyBulkInspiration, applyBulkTokens, applyBulkUndo, applyBulkXp, bulkPanel, bulkXpChoice,
-  chooseSceneToken, initializeBulkActions, planInspiration, planXp, prototypeTokenChanges, prototypeTokenDiff, readXp, tokenFieldList, xpShares
+  chooseSceneToken, initializeBulkActions, inspirationTargetIds, planInspiration, planXp, prototypeTokenChanges, prototypeTokenDiff, readXp, tokenFieldList, xpShares
 } from '../scripts/bulk-actions.mjs';
 
 const ID = 'morelord-game-master';
@@ -102,7 +102,7 @@ describe('bulk actions', {concurrency: 1}, () => {
     globalThis.CONFIG = {DND5E: {currencies: Object.fromEntries(['pp', 'gp', 'ep', 'sp', 'cp'].map(key => [key, {label: key}]))}};
     const html = bulkPanel({actorIds: ['a'], coins: {gp: 2}, coinAction: 'split-add', xp: 4, xpAction: 'each', inspiration: 'clear', busy: false, undo: null});
     assert.deepEqual([...html.matchAll(/data-mlgm-bulk="([^"]+)"/g)].map(match => match[1]), ['coins', 'xp', 'inspiration', 'tokens', 'disposition', 'vision', 'bars', 'name']);
-    assert.match(html, /class="gm-undo-bar"><button type="button" data-action="bulk-undo" title="Nothing to undo" data-tooltip="Nothing to undo" disabled>Nothing to undo<\/button>/);
+    assert.match(html, /class="gm-undo-bar"><button type="button" data-action="bulk-undo" title="Nothing to undo" data-tooltip="Nothing to undo" disabled><i class="fa-solid fa-rotate-left" aria-hidden="true"><\/i> Nothing to undo<\/button>/);
     assert.ok(html.indexOf('class="gm-undo-bar"') < html.indexOf('class="gm-bulk"'));
     assert.doesNotMatch(html, /data-mlgm-bulk="undo"/);
     assert.match(html, /<strong class="gm-specialty-title">Token Disposition<\/strong>/);
@@ -163,7 +163,7 @@ describe('bulk actions', {concurrency: 1}, () => {
     assert.doesNotMatch(tokensCard, /<p>/);
     assert.doesNotMatch(tokensCard, /image and scale/);
     assert.doesNotMatch(html, /not copied|left off|omits/i);
-    assert.match(html, /data-action="bulk-coins"[^>]*>Apply</);
+    assert.match(html, /data-action="bulk-coins"[^>]*><i class="fa-solid fa-play"/);
     assert.match(html, /data-action="bulk-xp"[^>]*>Apply</);
     assert.match(html, /data-action="bulk-inspiration"[^>]*>Apply</);
     assert.match(html, /data-action="bulk-tokens"[^>]*>Apply</);
@@ -171,7 +171,7 @@ describe('bulk actions', {concurrency: 1}, () => {
     assert.match(html, /Nothing to undo/);
     assert.doesNotMatch(html, />Send</);
     const removal = bulkPanel({actorIds: ['a'], coinAction: 'each-remove', undo: null});
-    assert.match(removal, /data-action="bulk-coins"[^>]*>Take</);
+    assert.match(removal, /data-action="bulk-coins"[^>]*><i class="fa-solid fa-play"/);
     const tray = fs.readFileSync(new URL('../scripts/main.mjs', import.meta.url), 'utf8');
     assert.match(tray, /endsWith\('-remove'\) \? 'Take' : bulkText\('coins\.apply'\)/);
     assert.match(tray, /bulk-tokens-help"\) return form\(bulkText\('tokens\.help'\), `<p>\$\{bulkHTML\('tokens\.copied', \{fields: tokenFieldList\(\)\}\)\}<\/p>`/);
@@ -179,21 +179,21 @@ describe('bulk actions', {concurrency: 1}, () => {
     assert.match(tray, /sendBulkTokens\(root\.querySelector\('\[name="bulkTokenScope"\]'\)\?\.value\)/);
     const undo = html.slice(html.indexOf('class="gm-undo-bar"'), html.indexOf('class="gm-bulk"'));
     assert.match(undo, /disabled/);
-    assert.match(undo, />Nothing to undo</);
+    assert.match(undo, / Nothing to undo</);
     assert.match(undo, /title="Nothing to undo"/);
     assert.match(undo, /data-tooltip="Nothing to undo"/);
-    assert.doesNotMatch(undo, />Undo Last Action</);
+    assert.doesNotMatch(undo, / Undo Last Action</);
     assert.doesNotMatch(undo, /<p>/);
     assert.doesNotMatch(undo, /ml-card/);
     const ready = bulkPanel({actorIds: ['a'], undo: {kind: 'xp', labelKey: 'xp.split'}});
     const readyUndo = ready.slice(ready.indexOf('class="gm-undo-bar"'), ready.indexOf('class="gm-bulk"'));
     assert.doesNotMatch(readyUndo, /disabled/);
-    assert.match(readyUndo, />Undo Last Action</);
+    assert.match(readyUndo, / Undo Last Action</);
     assert.doesNotMatch(readyUndo, /Nothing to undo/);
     const paused = bulkPanel({actorIds: ['a'], undo: {kind: 'coins', operation: 'each-add'}, busy: true});
     const pausedUndo = paused.slice(paused.indexOf('class="gm-undo-bar"'), paused.indexOf('class="gm-bulk"'));
     assert.match(pausedUndo, /disabled/);
-    assert.match(pausedUndo, />Undo Last Action</);
+    assert.match(pausedUndo, / Undo Last Action</);
     assert.doesNotMatch(pausedUndo, /Nothing to undo/);
     assert.match(bulkPanel({actorIds: [], undo: {kind: 'xp', labelKey: 'xp.each'}}), /data-action="bulk-xp"[^>]*disabled/);
   });
@@ -304,6 +304,15 @@ describe('bulk actions', {concurrency: 1}, () => {
       assert.equal(actors.get('a').system.attributes.inspiration, true);
       assert.equal(readBulkUndo(), null);
 
+      const beforeScoped=['a','b','c'].map(id=>actors.get(id).system.attributes.inspiration);
+      for(const id of ['a','b','c'])actors.get(id).system.attributes.inspiration=false;
+      await applyBulkInspiration('grant','inspiration-one-00001',{scope:'individual',actorIds:['a']});
+      assert.deepEqual(['a','b','c'].map(id=>actors.get(id).system.attributes.inspiration),[true,false,false]);
+      await applyBulkUndo('inspiration-undo-0001');
+      await applyBulkInspiration('grant','inspiration-sel-00001',{scope:'selected',actorIds:['b','c']});
+      assert.deepEqual(['a','b','c'].map(id=>actors.get(id).system.attributes.inspiration),[false,true,true]);
+      await applyBulkUndo('inspiration-undo-0002');
+      ['a','b','c'].forEach((id,index)=>{actors.get(id).system.attributes.inspiration=beforeScoped[index];});
       const placed = {id: 'token-b', toObject() { return {_id: 'token-b', actorId: 'a', x: 3, y: 4, elevation: 5, position: {x: 3}, shape: 1, sort: 7, hidden: false, locked: true, delta: {name: 'Synthetic', items: [{_id: 'item'}]}, _movementHistory: [], _regions: ['region'], actorLink: false, flags: {world: {tint: '#fff'}}, name: 'Placed', texture: {src: 'icons/placed.webp'}, width: 2, height: 2}; }};
       actors.get('a').tokens = [{id: 'token-a', toObject() { return {name: 'Other', x: 1}; }}, placed];
       globalThis.canvas.tokens.controlled = [{id: 'token-b'}];
@@ -435,7 +444,7 @@ describe('bulk actions', {concurrency: 1}, () => {
     };
     const assertUndoEmpty = () => {
       const section = undoSection();
-      assert.equal(section.includes('>Nothing to undo<'), true);
+      assert.equal(section.includes(' Nothing to undo<'), true);
       assert.equal(section.includes('title="Nothing to undo"'), true);
       assert.equal(section.includes('data-tooltip="Nothing to undo"'), true);
       assert.equal(section.includes('>Undo Last Action<'), false);
@@ -743,4 +752,9 @@ describe('bulk actions', {concurrency: 1}, () => {
     assert.equal(messages.at(-1).content.includes('A character update was cancelled'), false);
     assert.deepEqual(readBulkUndo().actors.map(row => row.id), ['b']);
   });
+});
+
+test('selected Inspiration targets use the invoking client token selection and deduplicate characters',()=>{
+ const prior=globalThis.canvas;
+ try{globalThis.canvas={tokens:{controlled:[{actor:{id:'a',type:'character'}},{actor:{id:'a',type:'character'}},{actor:{id:'b',type:'character'}},{actor:{id:'n',type:'npc'}}]}};assert.deepEqual(inspirationTargetIds('selected'),['a','b']);assert.deepEqual(inspirationTargetIds('individual','b'),['b']);assert.deepEqual(inspirationTargetIds('party'),[]);}finally{globalThis.canvas=prior;}
 });

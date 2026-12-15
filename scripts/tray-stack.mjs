@@ -24,6 +24,7 @@ const POPUP_CLASS_NAMES = new Set([
   "SituationsApp",
   "OptionPickerApp",
   "ItemCatalogPickerApp",
+  "ReadOnlyItemPreview",
   "Dialog5e",
   "RollConfigurationDialog",
   "D20RollConfigurationDialog",
@@ -203,7 +204,7 @@ function wrap(name, after, env, target) {
 }
 
 function legacyDialog(foundry) {
-  const dialog = foundry?.appv1?.api?.Dialog ?? globalThis.Dialog;
+  const dialog = foundry?.appv1?.api?.Dialog;
   if (typeof dialog !== "function" || dialog === foundry?.applications?.api?.DialogV2) return undefined;
   return dialog;
 }
@@ -242,7 +243,6 @@ export function installTrayStack(root, env = globalThis) {
     else if (element?.style) element.style.zIndex = String(z);
     if (app?.position && typeof app.position === "object") app.position.zIndex = z;
   };
-  const holders = [ApplicationV2, env];
   const kinds = {
     DialogV2: ApplicationV2 && foundry.applications.api.DialogV2,
     Dialog: legacyDialog(foundry),
@@ -278,20 +278,19 @@ export function installTrayStack(root, env = globalThis) {
     tooltipLayer: cssNumber(view, doc.documentElement, "--z-index-tooltip", 9999),
     readZ,
     writeZ,
-    readMaxZ: () => holders.map(holder => holder?._maxZ).filter(z => typeof z === "number"),
+    readMaxZ: () => [ApplicationV2._maxZ].filter(z => typeof z === "number"),
     writeMaxZ: (ceiling, tray) => {
-      for (const holder of holders) {
-        try {
-          if (typeof holder?._maxZ !== "number" || holder._maxZ < tray) continue;
-          holder._maxZ = ceiling;
-        } catch { /* Foundry owns this counter. */ }
-      }
+      try {
+        if (typeof ApplicationV2._maxZ === "number" && ApplicationV2._maxZ >= tray) ApplicationV2._maxZ = ceiling;
+      } catch { /* Foundry owns this counter. */ }
     },
     kinds
   });
   let placing = false;
   const place = app => {
     if (placing || !app) return;
+    const element=appElement(app);
+    if(root.ownerDocument?.body?.classList?.contains?.('detached') || element?.ownerDocument?.body?.classList?.contains?.('detached'))return;
     placing = true;
     try { liftPopup(app); controller.place(app); }
     catch { /* One window cannot stop the tray from placing the others. */ }

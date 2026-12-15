@@ -1,0 +1,14 @@
+{
+  "world": "dev1",
+  "foundry": "14.371",
+  "system": "6.1.2",
+  "results": [
+    {
+      "id": "game-master.scenes-play-favorites-and-tab-settings",
+      "status": "pass",
+      "durationMs": 34779
+    }
+  ],
+  "ok": true,
+  "browserErrors": []
+}

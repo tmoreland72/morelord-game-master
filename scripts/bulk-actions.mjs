@@ -278,10 +278,18 @@ function xpContent(amount, action, busy, actorIds) {
   return `<section class="ml-card ml-stack" data-gap="4" data-mlgm-bulk="xp"><strong class="gm-specialty-title">${bulkHTML('xp.title')}</strong><form data-mlgm-bulk-xp class="gm-xp-fields">${actionField}<div class="gm-specialty-row gm-apply-row">${amountField}<button type="button" data-action="bulk-xp" ${disabled}>${bulkHTML('xp.apply')}</button></div></form></section>`;
 }
 
-function inspirationContent(action, busy, actorIds) {
-  const disabled = busy || !actorIds.length ? 'disabled' : '';
-  const selected = action === 'clear' ? 'clear' : 'grant';
-  return `<section class="ml-card ml-stack" data-gap="4" data-mlgm-bulk="inspiration"><strong class="gm-specialty-title">${bulkHTML('inspiration.title')}</strong><div class="gm-specialty-row gm-apply-row"><label class="gm-specialty-field"><span>${bulkHTML('inspiration.action')}</span><select name="bulkInspirationAction" ${busy ? 'disabled' : ''}>${[['grant', 'inspiration.grant'], ['clear', 'inspiration.clear']].map(([value, key]) => `<option value="${value}" ${value === selected ? 'selected' : ''}>${bulkHTML(key)}</option>`).join('')}</select></label><button type="button" data-action="bulk-inspiration" ${disabled}>${bulkHTML('inspiration.apply')}</button></div></section>`;
+export function inspirationScopeChoice(scope){return ['party','selected','individual'].includes(scope)?scope:'party';}
+export function inspirationTargetIds(scope,actorId){
+  const choice=inspirationScopeChoice(scope);
+  if(choice==='party')return [];
+  if(choice==='individual')return actorId?[actorId]:[];
+  return [...new Set((globalThis.canvas?.tokens?.controlled??[]).map(token=>token.actor).filter(actor=>actor?.type==='character').map(actor=>actor.id))];
+}
+function inspirationContent(action,busy,actorIds,scope='party',actorId='',characters=[]){
+  const choice=inspirationScopeChoice(scope),selected=action==='clear'?'clear':'grant';
+  const reason=busy?'Wait for the current bulk action to finish.':choice==='party'&&!actorIds.length?'Choose player characters in Player Settings.':choice==='individual'&&!actorId?'Choose a character for Inspiration.':'';
+  const disabled=reason?`disabled data-disabled-reason="${escapeHTML(reason)}"`:'';
+  return `<section class="ml-card ml-stack" data-gap="4" data-mlgm-bulk="inspiration"><strong class="gm-specialty-title">${bulkHTML('inspiration.title')}</strong><div class="gm-specialty-row"><label class="gm-specialty-field"><span>Target</span><select name="bulkInspirationScope">${[['party','Party'],['selected','Selected Tokens'],['individual','Individual']].map(([value,label])=>`<option value="${value}" ${choice===value?'selected':''}>${label}</option>`).join('')}</select></label>${choice==='individual'?`<label class="gm-specialty-field"><span>Character</span><select name="bulkInspirationActor"><option value="">Choose a character</option>${characters.map(actor=>`<option value="${escapeHTML(actor.id)}" ${actor.id===actorId?'selected':''}>${escapeHTML(actor.name)}</option>`).join('')}</select></label>`:''}</div><div class="gm-specialty-row gm-apply-row"><label class="gm-specialty-field"><span>${bulkHTML('inspiration.action')}</span><select name="bulkInspirationAction" ${busy?'disabled':''}>${[['grant','inspiration.grant'],['clear','inspiration.clear']].map(([value,key])=>`<option value="${value}" ${value===selected?'selected':''}>${bulkHTML(key)}</option>`).join('')}</select></label><button type="button" data-action="bulk-inspiration" ${disabled}>${bulkHTML('inspiration.apply')}</button></div></section>`;
 }
 
 function tokenContent(busy, actorIds, scope) {
@@ -312,7 +320,8 @@ function sceneTokenContent({id, titleKey, fieldKey, scopeName, valueName, scope,
   const title = bulkHTML(titleKey);
   const target = `<label class="gm-specialty-field"><span>${bulkHTML('sceneTokens.target')}</span><select name="${scopeName}" ${busy ? 'disabled' : ''}>${sceneScopeOptions(scope)}</select></label>`;
   const field = `<label class="gm-specialty-field"><span class="gm-label-help">${bulkHTML(fieldKey)}<button type="button" class="ml-icon-button ml-help-button" data-tooltip="${title}" data-tooltip-html="${tip}" data-tooltip-class="mlgm-cheat-tip" aria-label="${title}"><i class="fa-solid fa-circle-question" aria-hidden="true"></i></button></span><select name="${valueName}" ${busy ? 'disabled' : ''}>${choiceOptions(choices, value)}</select></label>`;
-  return `<section class="ml-card ml-stack" data-gap="4" data-mlgm-bulk="${id}"><strong class="gm-specialty-title">${title}</strong><div class="gm-specialty-row">${target}<div class="gm-apply-row">${field}<button type="button" data-action="${action}" ${busy ? 'disabled' : ''}>${bulkHTML('sceneTokens.apply')}</button></div></div></section>`;
+  const separate=['vision','disposition'].includes(id);
+  return `<section class="ml-card ml-stack" data-gap="4" data-mlgm-bulk="${id}"><strong class="gm-specialty-title">${title}</strong><div class="gm-specialty-row">${target}${separate?'</div><div class="gm-specialty-row gm-apply-row">':'<div class="gm-apply-row">'}${field}<button type="button" data-action="${action}" ${busy ? 'disabled' : ''}>${bulkHTML('sceneTokens.apply')}</button></div>${separate?'':'</div>'}</section>`;
 }
 
 function rememberedSceneToken(saved, key, fallback) {
@@ -325,10 +334,10 @@ function undoButton(snapshot, busy) {
   const ready = !empty && !busy;
   const label = bulkHTML(empty ? 'undo.none' : 'undo.button');
   const why = empty ? ` title="${label}" data-tooltip="${label}"` : '';
-  return `<div class="gm-undo-bar"><button type="button" data-action="bulk-undo"${why} ${ready ? '' : 'disabled'}>${label}</button></div>`;
+  return `<div class="gm-undo-bar"><button type="button" data-action="bulk-undo"${why} ${ready ? '' : 'disabled'}><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> ${label}</button></div>`;
 }
 
-export function bulkPanel({actorIds = [], coins, coinAction, xp = 0, xpAction = 'split', inspiration = 'grant', tokenScope = 'party', sceneTokens = {}, busy = false, undo = null, cards} = {}) {
+export function bulkPanel({actorIds = [], coins, coinAction, xp = 0, xpAction = 'split', inspiration = 'grant', inspirationScope='party', inspirationActor='', characters=[], tokenScope = 'party', sceneTokens = {}, busy = false, undo = null, cards, saved = ''} = {}) {
   const order = Array.isArray(cards) ? cards : ['coins', 'xp', 'inspiration', 'tokens', 'disposition', 'vision', 'bars', 'name'];
   const disposition = rememberedSceneToken(sceneTokens, 'disposition', 'FRIENDLY');
   const vision = rememberedSceneToken(sceneTokens, 'vision', 'on');
@@ -337,14 +346,14 @@ export function bulkPanel({actorIds = [], coins, coinAction, xp = 0, xpAction = 
   const html = {
     coins: bulkCoinsContent(actorIds, coins, busy, coinAction),
     xp: xpContent(xp, xpAction, busy, actorIds),
-    inspiration: inspirationContent(inspiration, busy, actorIds),
+    inspiration: inspirationContent(inspiration,busy,actorIds,inspirationScope,inspirationActor,characters),
     tokens: tokenContent(busy, actorIds, tokenScope),
     disposition: sceneTokenContent({id: 'disposition', titleKey: 'sceneTokens.title.disposition', fieldKey: 'sceneTokens.disposition', scopeName: 'bulkDispositionScope', valueName: 'bulkDisposition', scope: disposition.scope, value: disposition.value, choices: dispositionChoices(), action: 'bulk-disposition', busy}),
     vision: sceneTokenContent({id: 'vision', titleKey: 'sceneTokens.title.vision', fieldKey: 'sceneTokens.visionField', scopeName: 'bulkVisionScope', valueName: 'bulkVision', scope: vision.scope, value: vision.value, choices: visionChoices(), action: 'bulk-vision', busy}),
     bars: sceneTokenContent({id: 'bars', titleKey: 'sceneTokens.title.bars', fieldKey: 'sceneTokens.bars', scopeName: 'bulkBarsScope', valueName: 'bulkBars', scope: bars.scope, value: bars.value, choices: displayModeChoices(), action: 'bulk-bars', busy}),
     name: sceneTokenContent({id: 'name', titleKey: 'sceneTokens.title.name', fieldKey: 'sceneTokens.name', scopeName: 'bulkNameScope', valueName: 'bulkName', scope: name.scope, value: name.value, choices: displayModeChoices(), action: 'bulk-name', busy})
   };
-  return `${undoButton(undo, busy)}<div class="gm-bulk">${order.filter(id => html[id]).map(id => html[id]).join('')}</div>`;
+  return `${undoButton(undo, busy)}${saved}<div class="gm-bulk">${order.filter(id => html[id]).map(id => html[id]).join('')}</div>`;
 }
 
 function xpCard(operation, rows) {
@@ -445,10 +454,13 @@ export function initializeBulkActions(getActorIds) {
       complete: () => xpCard(operation, changed)
     });
   }, queue);
-  channel.on('inspiration', async ({action, operationId}, execution) => {
+  channel.on('inspiration', async ({action, operationId,scope='party',actorIds=[]}, execution) => {
     assertBulkGm(execution);
     assertOperationId(operationId);
-    const rows = planInspiration(partyActors(getActorIds()), action);
+    if(!['party','selected','individual'].includes(scope))throw Error('Choose a valid inspiration target.');
+    if(scope==='individual'&&actorIds.length!==1)throw Error('Choose one character for Inspiration.');
+    if(scope==='selected'&&!actorIds.length)return {unchanged:true,notice:'Select character tokens first.'};
+    const rows = planInspiration(partyActors(scope==='party'?getActorIds():actorIds), action);
     const changed = rows.filter(row => !row.skipped);
     if (!changed.length) return {unchanged: true, notice: bulkText(action === 'grant' ? 'inspiration.noneGrant' : 'inspiration.noneClear')};
     return runBulk({
@@ -590,8 +602,8 @@ const operation = id => id ?? foundry.utils.randomID(24);
 export function applyBulkXp(operationName, amount, operationId) {
   return executeBulk('xp', {operation: operationName, amount: readXp(amount, {allowZero: operationName === 'set'}), operationId: operation(operationId)});
 }
-export function applyBulkInspiration(action, operationId) {
-  return executeBulk('inspiration', {action, operationId: operation(operationId)});
+export function applyBulkInspiration(action, operationId, {scope='party',actorIds=[]}={}) {
+  return executeBulk('inspiration', {action,scope,actorIds, operationId: operation(operationId)});
 }
 export function applyBulkTokens(operationId, scope = 'party') {
   return executeBulk('tokens', {operationId: operation(operationId), scope: tokenScopeChoice(scope)});

@@ -288,7 +288,7 @@ test("Delerium Search stays off Roll Requests and GM Settings unless a Drakkenhe
   const settingsFor = active => {
     globalThis.game = {modules: modules(active)};
     const context = vm.createContext({
-      specialtyOrder, drakkenheimContentActive, SPECIALTIES, BULK_CARDS, CHEAT_LAYOUT, arrangedIds, e, ID,
+      specialtyOrder, drakkenheimContentActive, SPECIALTIES, BULK_CARDS, CHEAT_LAYOUT, arrangedIds, e, ID, tabs: {},
       state: {triggers: []},
       get: key => key === "specialtyOrder" ? ["death", "search", "encounter"] : true,
       trayLayout: () => ({}),

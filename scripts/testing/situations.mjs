@@ -12,13 +12,13 @@ export const situationsCheck = {id: 'game-master.situations', async run() {
   board.saved.push({id:presetIds[0],type:'playlist',config:{playlist:'regression-only'}},{id:presetIds[1],type:'ambience',config:{name:'Regression ambience',files:[]}});
   await game.settings.set('morelord-game-master','board',board);
   try {
-    scene=await Scene.create({name:'Situation regression Scene',thumb:'icons/svg/mystery-man.svg'});
-    journal=await JournalEntry.create({name:'Situation regression Journal'});
-    actor = await Actor.create({name: 'Situation regression character', type: 'character'});
-    item = await Item.create({name: 'Situation regression reward', type: 'loot'});
-    macro = await Macro.create({name: 'Situation regression macro', type: 'script', command: 'globalThis.__mlSituationRegression = (globalThis.__mlSituationRegression ?? 0) + 1;'});
-    row = await changeSituation('save', {name: 'Situation regression', notes: 'GM notes', music:presetIds[0], ambience:presetIds[1], items: [item.uuid], macros: [macro.uuid], gold: 1.25, xp: 10});
-    assert(situationList().some(entry => entry.id === row.id), 'Situation persists in world settings.');
+    scene=await Scene.create({name:'Scene regression Scene',thumb:'icons/svg/mystery-man.svg'});
+    journal=await JournalEntry.create({name:'Scene regression Journal'});
+    actor = await Actor.create({name: 'Scene regression character', type: 'character'});
+    item = await Item.create({name: 'Scene regression reward', type: 'loot'});
+    macro = await Macro.create({name: 'Scene regression macro', type: 'script', command: 'globalThis.__mlSituationRegression = (globalThis.__mlSituationRegression ?? 0) + 1;'});
+    row = await changeSituation('save', {name: 'Scene regression', notes: 'GM notes', music:presetIds[0], ambience:presetIds[1], items: [item.uuid], macros: [macro.uuid], gold: 1.25, xp: 10});
+    assert(situationList().some(entry => entry.id === row.id), 'Scene persists in world settings.');
     assert(!globalThis.__mlSituationRegression, 'Saving runs no macro.');
     await runSituationAction(row, 'macro', macro.uuid);
     assert(globalThis.__mlSituationRegression === 1, 'Explicit macro action executes once.');
@@ -106,7 +106,7 @@ export const situationsCheck = {id: 'game-master.situations', async run() {
     assert(row.scene===scene.uuid && row.journals.includes(journal.uuid),'Dropped references persist after saving.');
     api.openSituations(row.id);
     const tabs=[...document.querySelectorAll('#mlgm [role="tab"]')].map(tab=>tab.dataset.id);
-    assert(tabs[0]==='rolls'&&tabs[1]==='situations','Situations follows Roll Requests.');
+    assert(tabs[0]==='rolls'&&tabs[1]==='situations','Scenes follows Roll Requests.');
     const actions=document.querySelector(`[data-situation-id="${row.id}"] [data-situation-asset-actions]`);
     assert(getComputedStyle(actions).flexWrap==='wrap'&&['normal','flex-start','start'].includes(getComputedStyle(actions).justifyContent),'Core cluster left-aligns and wraps asset actions.');
     const icons={scene:'fa-map',music:'fa-music',ambience:'fa-volume-high',journal:'fa-book-open',macro:'fa-code'};
@@ -159,8 +159,8 @@ export const situationsCheck = {id: 'game-master.situations', async run() {
     const tray = document.querySelector('#mlgm-tray').closest('#mlgm-root, .ml-game-master, aside');
     await new Promise(resolve => requestAnimationFrame(resolve));
     assert(Number(getComputedStyle(app.element).zIndex) > Number(getComputedStyle(tray).zIndex), `Editor stacks above the tray (${getComputedStyle(app.element).zIndex}/${getComputedStyle(tray).zIndex}; ${app.element.className}; tooltip=${getComputedStyle(document.documentElement).getPropertyValue('--z-index-tooltip')}).`);
-    member = await Actor.create({name: 'Situation regression member', type:'character'});
-    party = await Actor.create({name:'Situation regression Party',type:'group',system:{members:[{actor:actor.id},{actor:member.id}]}});
+    member = await Actor.create({name: 'Scene regression member', type:'character'});
+    party = await Actor.create({name:'Scene regression Party',type:'group',system:{members:[{actor:actor.id},{actor:member.id}]}});
     const bundle = await changeSituation('save',{name:'Party reward regression',coins:{pp:1,gp:2,ep:3,sp:4,cp:5},xp:11,items:[item.uuid,rewardWeapon.uuid]});
     try {
       const currency = MorelordCore.currency.getCurrencyCopper(party);

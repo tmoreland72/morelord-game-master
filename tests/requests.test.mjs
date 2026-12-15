@@ -57,12 +57,13 @@ test("Core routes chat requests; all results are GM-only; racing clicks resolve 
   const death=await createRequest({actorIds:[actor.id],kind:"death"});await resolve(death,gm);assert.equal(deathUpdates,0);
   assert.equal((events.get("dnd5e.rollDeathSave")??[]).length,0);
   game.modules.set("drakkenheim-monsters",{id:"drakkenheim-monsters",active:true});
-  const search=await createRequest({kind:"delerium",actorIds:[actor.id],zoneId:"outer"});assert.match(search.content,/Arcana/);assert.match(search.content,/Investigation/);assert.match(search.content,/Survival/);assert.match(search.content,/Decline search/);assert.doesNotMatch(search.content,/data-mlgm-mode|ml-roll-controls/);
+  const search=await createRequest({kind:"delerium",actorIds:[actor.id],zoneId:"outer"});assert.match(search.content,/Arcana/);assert.doesNotMatch(search.content,/Investigation|Survival/);assert.match(search.content,/data-mlgm-search-progress/);assert.doesNotMatch(search.content,/data-ml-core-roll|data-mlgm-actor|Decline search/);assert.doesNotMatch(search.content,/data-mlgm-mode|ml-roll-controls/);
   assert.equal(search.getFlag(ID,"request").searchSession.messageMode,"blind");
   assert.equal(Object.isFrozen(search.getFlag(ID,"request").searchSkills),false);
-  await resolve(search,gm,"inv");
+  assert.equal((await resolve(search,gm,"inv")).accepted,false);
+  await resolve(search,gm,"arc");
   const summary=game.messages.find(m=>m.getFlag(ID,"search")?.requestId===search.id);
-  assert.equal(summary.getFlag(ID,"search").session.successes,1);assert.equal(summary.getFlag(ID,"search").session.status,"complete");
+  assert.equal(summary.getFlag(ID,"search").session.successes,2);assert.equal(summary.getFlag(ID,"search").session.status,"complete");
   assert.equal(summary.getFlag(ID,"search").session.messageMode,"blind");
   assert.deepEqual(summary.whisper,["gm","assistant"]);
   assert.doesNotMatch(summary.content,/Average/);
@@ -140,7 +141,7 @@ test("Core routes chat requests; all results are GM-only; racing clicks resolve 
   for (const config of [{kind:'skill',skill:'prc'},{kind:'death'},{kind:'foraging',terrainIndex:0},{kind:'delerium',zoneId:'outer'}]) {
     const request=await createRequest({...config,blind:false,actorIds:[actor.id]});
     if(config.kind==='delerium') assert.equal(request.getFlag(ID,'request').searchSession.messageMode,'public');
-    await resolve(request,gm,config.kind==='delerium'?'inv':undefined);
+    await resolve(request,gm,config.kind==='delerium'?'arc':undefined);
     const result=game.messages.find(m=>m.getFlag(ID,'result')?.requestId===request.id);
     assert.equal(result.blind,false);assert.deepEqual(result.whisper,[]);
     const summary=game.messages.find(m=>m.getFlag(ID,'summary')?.requestId===request.id||m.getFlag(ID,'search')?.requestId===request.id);

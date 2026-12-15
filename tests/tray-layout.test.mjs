@@ -24,7 +24,7 @@ test('GM Settings lists Roll Requests, Bulk Actions, Triggers, and Cheat Sheet w
   assert.match(main, /fa-grip-vertical/);
   assert.match(main, /ml-section-label">Verify characters/);
   assert.match(main, /<strong class="gm-specialty-title">\$\{e\(title\)\}<\/strong>/);
-  assert.doesNotMatch(main, /ml-section-heading/);
+  assert.match(main, /Enabled Tabs/);
   assert.match(css, /#mlgm \.gm-specialty-field, #mlgm \.gm-field[\s\S]*flex-direction:column/);
   assert.match(css, /#mlgm \.gm-request-row > \.gm-inline \{ display:flex; flex:0 0 auto; flex-direction:column; align-items:flex-start/);
   assert.equal(CHEAT_LAYOUT.map(item => item.id).join(','), 'conditions,actions,damage,misc,cover,drakkenheim');

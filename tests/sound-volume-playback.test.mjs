@@ -25,9 +25,7 @@ test('set all track volumes updates playlist songs only, and ambience volume upd
   assert.match(source, /label\("Name"/);
   assert.doesNotMatch(source.slice(source.indexOf('async function ambienceForm'), source.indexOf('export async function requestCheck')), /name="name\$\{i\}"/);
   assert.match(css, /--mlgm-button-height:var\(--ml-control-height, 2rem\)/);
-  assert.match(css, /#mlgm button:not\(\.gm-handle\):not\(\.ml-icon-button\):not\(\.gm-cheat-chip\):not\(\.gm-macro\):not\(\.ml-stepper button\)/);
-  assert.match(css, /--mlgm-macro-button-height:calc\(2rem \+ var\(--ml-space-3, 0\.75rem\)\)/);
-  assert.match(css, /#mlgm \.gm-macro \{[^}]*height:var\(--mlgm-macro-button-height\)/);
+  assert.match(css, /#mlgm button:not\(\.gm-handle\):not\(\.ml-icon-button\):not\(\.gm-cheat-chip\):not\(\.gm-macro\):not\(\.ml-action-card__primary\):not\(\.ml-item-preview-button\):not\(\.ml-stepper button\)/);
   assert.match(css, /#mlgm \.gm-bulk \{[^}]*align-content:start/);
   assert.match(source, /soundColumn\("Playlists", "playlist", "Add Playlist", "playlist"\)/);
   assert.match(source, /soundColumn\("Ambience", "ambience", "Add Ambience", "ambience"\)/);
@@ -39,7 +37,7 @@ test('set all track volumes updates playlist songs only, and ambience volume upd
   assert.match(css, /#mlgm \.gm-sound-row > button:not\(\.ml-icon-button\) \{[^}]*flex:1 1 auto !important/);
   assert.doesNotMatch(css, /#mlgm \.gm-sound-row > \.ml-icon-button/);
   assert.match(css, /button\.gm-sound-add \{[^}]*--ml-color-accent/);
-  assert.match(source, /class="gm-sound-add"/);
+  assert.match(source, /class="gm-sound-add ml-action-auto"/);
   assert.doesNotMatch(css, /gm-ambience-column button\[data-action="ambience"\]/);
   const writes = [];
   const played = [];

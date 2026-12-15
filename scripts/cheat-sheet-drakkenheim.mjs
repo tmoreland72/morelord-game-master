@@ -116,11 +116,11 @@ export const DRAKKENHEIM_ITEMS = Object.freeze([
   ] },
   { id: "dk-search", label: "Delerium Search", origin, parts: [
     { heading: "Outside the wall", lines: [
-      "DC 15 Arcana, Investigation, or Survival.",
+      "DC 10 Intelligence (Arcana). Meeting the DC earns one success; exceeding it by 5 or more earns two.",
       "Success finds a deposit. Pieces are usually small."
     ] },
     { heading: "Inside the wall", lines: [
-      "DC 20. Same skills.",
+      "DC 15 Intelligence (Arcana). Meeting the DC earns one success; exceeding it by 5 or more earns two.",
       "Success finds a deposit. Pieces are usually larger.",
       "The haze is thicker, so exposure is more dangerous."
     ] },

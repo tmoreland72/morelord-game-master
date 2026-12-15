@@ -1,3 +1,4 @@
+import {assertBulkLayout} from './layout-checks.mjs';
 import {assert} from '../../../morelord-core/scripts/testing/in-game.js';
 const waitFor=async test=>{for(let attempt=0;attempt<150;attempt++){if(test())return;await new Promise(resolve=>setTimeout(resolve,30));}throw Error('Detached panel did not reach its expected state.');};
 function assertHeaderIcons(root,detached=false){
@@ -11,7 +12,11 @@ function assertHeaderIcons(root,detached=false){
 export const browserPopoutCheck={id:'game-master.browser-popout',async run(){
  assert(game.world.id==='dev1'&&game.user.isGM,'Dev1 GM required.');
  const api=game.modules.get('morelord-game-master').api;
- let win,chatMessage,chatApp;
+ const originalLayout=structuredClone(game.settings.get('morelord-game-master','trayLayout'));
+ await game.settings.set('morelord-game-master','trayLayout',{...originalLayout,bulkHidden:[]});
+ const originalTabs=structuredClone(game.settings.get('morelord-game-master','enabledTabs'));
+ await game.settings.set('morelord-game-master','enabledTabs',{});
+ let win,chatMessage,chatApp,previewItem,itemPreview;
  try{
   api.toggle(true);assertHeaderIcons(document.getElementById('mlgm'));document.querySelector('#mlgm [data-action="tab"][data-id="sound"]').click();
   const beforeVolume=document.getElementById('ml-game-master-track-volume').value;document.getElementById('ml-game-master-track-volume').value='37';
@@ -21,9 +26,14 @@ export const browserPopoutCheck={id:'game-master.browser-popout',async run(){
   await win.document.fonts.ready;
   const root=win.document.getElementById('mlgm');assertHeaderIcons(root,true);
   assert(root.querySelector('[name="allTrackVolume"]').value==='37','Detaching preserves in-panel input values.');
-  assert(root.querySelectorAll('[role="tab"]').length===9,'All Game Master tabs remain available.');
+  assert(root.querySelectorAll('[role="tab"]').length===10,'All Game Master tabs remain available.');
   const bounds=root.getBoundingClientRect();assert(bounds.width>win.innerWidth*.9,'The panel fills the detached window.');
+  root.querySelector('[data-action="tab"][data-id="rolls"]').click();
+  assert(globalThis.verifyDetachedWheel && await globalThis.verifyDetachedWheel(),'Mouse wheel must scroll the detached Game Master page.');
+  await globalThis.resizeDetached?.(1800,1050);
+  root.querySelector('[data-action="tab"][data-id="bulk"]').click();await waitFor(()=>root.querySelector('.gm-bulk-coin-fields'));assertBulkLayout(root);await globalThis.captureScenes?.(root,'bulk-popout-wide');
   root.querySelector('[data-action="tab"][data-id="sound"]').click();
+  root.querySelector('[name="allTrackVolume"]').value='37';
   root.querySelector('[data-action="playlist"]').click();
   await waitFor(()=>win.document.getElementById('morelord-game-master-add-playlist')?.matches(':modal'));
   const dialog=[...foundry.applications.instances.values()].find(app=>app.id==='morelord-game-master-add-playlist');await dialog.close();
@@ -35,7 +45,14 @@ export const browserPopoutCheck={id:'game-master.browser-popout',async run(){
   await api.editSituation();
   await waitFor(()=>win.document.querySelector('#ml-game-master-situations .ml-form-footer'));
   const editor=[...foundry.applications.instances.values()].find(app=>app.id==='ml-game-master-situations');
-  editor.element.querySelector('[data-field="items"]').closest('details').open=true;editor.element.querySelector('[data-field="items"]').click();
+  previewItem=await Item.create({name:'Detached reward preview regression',type:'loot'});editor.capture();editor.draft.items=[previewItem.uuid];editor.draft.itemRewards=[{uuid:previewItem.uuid,quantity:1}];await editor.refresh();
+  editor.element.querySelector('[data-link]').click();
+  await waitFor(()=>[...foundry.applications.instances.values()].some(app=>app.id.startsWith('morelord-core-item-preview-')&&app.rendered));
+  itemPreview=[...foundry.applications.instances.values()].find(app=>app.id.startsWith('morelord-core-item-preview-')&&app.rendered);
+  assert(itemPreview.element.ownerDocument===win.document,'Item previews must open in their parent detached browser.');
+  assert(itemPreview.element.style.getPropertyPriority('z-index')!=='important' && editor.element.style.getPropertyPriority('z-index')!=='important','Detached windows must use native z-index behavior.');
+  assert(Number(win.getComputedStyle(itemPreview.element).zIndex)>Number(win.getComputedStyle(editor.element).zIndex),'Detached item previews must open above their parent form.');await itemPreview.close();
+  editor.element.querySelector('[data-field="items"]').click();
   await waitFor(()=>win.document.querySelector('#ml-core-reward-item-picker .ml-marketplace-buy-layout'));
   const picker=[...foundry.applications.instances.values()].find(app=>app.id==='ml-core-reward-item-picker');await picker.close();await editor.close();
   assert(!win.closed,'Situation editing stays in the detached browser.');
@@ -46,9 +63,11 @@ export const browserPopoutCheck={id:'game-master.browser-popout',async run(){
   assert(document.querySelector('#mlgm [data-action="popout-panel"]'),'Dock in Foundry restores the original panel and its controls.');
   return {nativeBrowser:true,allTabs:true,childDialogs:true,dock:true};
  }finally{
-  await chatApp?.close();await chatMessage?.delete();
+  await itemPreview?.close();await previewItem?.delete();await chatApp?.close();await chatMessage?.delete();
   if(win&&!win.closed)win.close();
   await waitFor(()=>!!document.getElementById('mlgm'));api.toggle(false);
+  await game.settings.set('morelord-game-master','enabledTabs',originalTabs);
+  await game.settings.set('morelord-game-master','trayLayout',originalLayout);
  }
 }};
 

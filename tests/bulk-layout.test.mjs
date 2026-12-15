@@ -41,7 +41,7 @@ test('Prototype Token Sync uses an Inspiration-style target row', () => {
   assert.match(bulk, /choice !== 'party' && !targets\.length/);
 });
 
-test('Undo Last Action is one right-aligned button and its enabled state updates live', () => {
+test('Undo Last Action is one left-aligned button and its enabled state updates live', () => {
   const css = readFileSync(new URL('../styles/game-master.css', import.meta.url), 'utf8');
   const tray = readFileSync(new URL('../scripts/main.mjs', import.meta.url), 'utf8');
   const button = bulk.slice(bulk.indexOf('function undoButton'), bulk.indexOf('export function bulkPanel'));
@@ -51,8 +51,8 @@ test('Undo Last Action is one right-aligned button and its enabled state updates
   assert.match(button, /undo\.none/);
   assert.match(button, /data-tooltip/);
   assert.doesNotMatch(button, /ml-card|gm-specialty-title/);
-  assert.match(bulk, /\$\{undoButton\(undo, busy\)\}<div class="gm-bulk">/);
-  assert.match(css, /#mlgm \.gm-undo-bar \{ display:flex; justify-content:flex-end; align-self:stretch; width:100%; \}/);
+  assert.match(bulk, /\$\{undoButton\(undo, busy\)\}\$\{saved\}<div class="gm-bulk">/);
+  assert.match(css, /#mlgm \.gm-undo-bar \{ display:flex; justify-content:flex-start; align-self:stretch; width:100%; \}/);
   assert.match(tray, /syncUndoButton\(\)/);
   assert.match(tray, /setting\.key === `\$\{ID\}\.\$\{BULK_UNDO\}`\) syncUndoButton\(\)/);
   const sync = tray.slice(tray.indexOf('function syncUndoButton'), tray.indexOf('function content'));

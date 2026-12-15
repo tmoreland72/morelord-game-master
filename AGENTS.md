@@ -1,5 +1,11 @@
 # Morelord Game Master
 
+- Website deployments are production-only. Keep unreleased code and documentation previews local; do not push website changes or dispatch deployment workflows without an approved production release or necessary production fix. GitHub Actions usage is finite: use local checks during development, batch approved production changes, and trigger workflows only when necessary.
+
+- Dev module folders must remain Git checkouts and use Foundry's native `<module-id>.lock` package lock. Never update Morelord Dev modules through Foundry. After every release, fetch and synchronize each affected Dev checkout with its release branch, preserve unpublished work, and verify zero commits behind before reporting completion.
+
+- Morelord supports Foundry VTT 14 and later. Do not add or retain compatibility code solely for Foundry 13. Keep older APIs only when still needed on supported Foundry versions or by supported integrations.
+
 HARD RULE: Use D&D 5e 2024 rules (SRD 5.2) only. Never use or add 2014 rules, never add a 2014/2024 rules-version switch or detection, and use 2024 terms and mechanics in code, data, UI text and docs.
 
 All module settings are world-scoped and GM-only unless Troy says otherwise.
@@ -70,3 +76,5 @@ All roll-request cards are public, including Wild Magic d20 requests; assigned-p
 - Releases run only through the GitHub Actions Release workflow (`.github/workflows/release.yml` on `main`). Tags are `vX.Y.Z`. The workflow publishes GitHub, Foundry, and the website using `FOUNDRY_RELEASE_TOKEN` and `RELEASE_PUBLISH_TOKEN`, then advances the legacy `master` branch without force so installed manifest URLs continue to update. New manifests use `main`. Never run `release.ps1` directly. Prepare `release-notes/RELEASE-NOTES-<version>.md` and regenerate `CHANGELOG.md` with `node scripts/changelog.cjs`; leave manifest/package/documentation version fields at the current release until the workflow updates them. Requires Morelord Core 0.9.4 or later.
 
 - All automatic trigger rolls, results, and recovery summaries are public, including when the source roll is private. Manual roll requests retain their Blind roll option.
+
+- Game Master’s tray uses compact section labels (`ml-section-label`) and existing GM Settings card titles (`gm-specialty-title`). Reuse the established tray section layout for new content; do not insert full-page `ml-section-heading`/`h2` headings. Action cards use top-left icons, top-right hearts, and centered labels; macro Start on Load indicators accompany the label.

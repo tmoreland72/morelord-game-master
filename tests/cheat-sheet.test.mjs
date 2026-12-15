@@ -320,9 +320,9 @@ test('static Drakkenheim tooltips are short, ordered, and free of pack markup', 
   assert.equal((contamination.match(/<tr>/g) ?? []).length, 7);
   const search = cheatTooltipHTML(DRAKKENHEIM_ITEMS.find(entry => entry.id === 'dk-search'));
   assert.match(search, /mlgm-cheat-tip__sub">\s*<strong>Outside the wall<\/strong>/);
-  assert.match(search, /DC 15 Arcana, Investigation, or Survival/);
+  assert.match(search, /DC 10 Intelligence \(Arcana\)/);
   assert.match(search, /mlgm-cheat-tip__sub">\s*<strong>Inside the wall<\/strong>/);
-  assert.match(search, /DC 20/);
+  assert.match(search, /DC 15 Intelligence \(Arcana\)/);
   assert.match(search, /mlgm-cheat-tip__sub">\s*<strong>Failed checks<\/strong>/);
   assert.match(search, /Two or more failed checks draw a random encounter/);
   assert.doesNotMatch(search, /@Embed|&amp;reference|\[\[lookup|Deep Haze/);
@@ -361,14 +361,14 @@ test('an active module shows the static Drakkenheim section and purple condition
 
 test('the tray adds Cheat Sheet after Triggers and does not register a new setting', () => {
   const main = readFileSync(new URL('../scripts/main.mjs', import.meta.url), 'utf8');
-  assert.match(main, /triggers: "Triggers", cheat: "Cheat Sheet", settings: "GM Settings", party: "Player Settings"/);
+  assert.match(readFileSync(new URL("../scripts/favorites.mjs", import.meta.url), "utf8"), /triggers: 'Triggers', cheat: 'Cheat Sheet', settings: 'GM Settings', party: 'Player Settings'/);
   assert.match(main, /return renderCheatSheet\(\{order: trayLayout\(\)\.cheatOrder, hidden: trayLayout\(\)\.cheatHidden\}\)/);
   assert.match(main, /focusin/);
   assert.match(main, /activateCheatTooltip/);
   assert.match(main, /debugDrakkenheimCheat/);
   assert.doesNotMatch(main, /scheduleDrakkenheimCheat|cheat-document|stopDrakkenheimCheat/);
   const calls = [...main.matchAll(/game\.settings\.register\((?:(?!game\.settings\.register)[\s\S])*?\);/g)].map(match => match[0]);
-  assert.equal(calls.length, 10);
+  assert.equal(calls.length, 12);
   assert.match(main, /register\(ID, "trayLayout"/);
 });
 

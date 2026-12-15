@@ -1,6 +1,10 @@
+import {percentageSliderHTML,activateRangeControls} from '../../morelord-core/scripts/ui/range-control.js';
+import {actionCardHTML, iconizeActionButtons, iconButtonHTML} from '../../morelord-core/scripts/ui/action-card.js';
+import {TAB_LABELS, visibleTabs, favoriteButton, isFavorite, initializeFavorites, toggleFavorite, favoriteCatalog, favoritesHTML} from './favorites.mjs';
+import {readBulkPreset, saveBulkPreset, runBulkPreset} from './bulk-presets.mjs';
 import {mountSituations, handleSituationAction} from './situations-panel.mjs';
 import {SituationsApp} from "./situations-app.mjs";
-import {initializeSituations, situationList, situationCoins, SITUATIONS} from "./situations.mjs";
+import {initializeSituations, situationList, situationCoins, changeSituation, SITUATIONS} from "./situations.mjs";
 import {createGameMasterHealth} from './integration-health.mjs';
 import {initializeAmmoTracking} from './ammo-recovery.mjs';
 import {initializeTriggerMacros,replacePastedTriggerMacros,triggerStatus,triggerMacroUuid} from './trigger-macros.mjs';
@@ -13,7 +17,7 @@ import { core, recipient, initializeRequests, registerRequestRenderers, createRe
 import { CHECK_TYPES, SPECIALTIES, buildCheckRequest, characterFieldVisible, checkChoices, defaultCheckId, playerCharacterChoices, resolveRollActors, specialtyOrder, visibleSpecialties } from "./roll-requests.mjs";
 import { HOARD_BANDS } from "./treasure.mjs";
 import {applyBulkCoins, initializeBulkCoins, readCoins} from './bulk-coins.mjs';
-import {applyBulkInspiration, applyBulkTokens, applyBulkUndo, applyBulkXp, applySceneTokens, bulkPanel, bulkXpChoice, initializeBulkActions, readXp, tokenFieldList, tokenScopeChoice} from './bulk-actions.mjs';
+import {applyBulkInspiration, applyBulkTokens, applyBulkUndo, applyBulkXp, applySceneTokens, bulkPanel, bulkXpChoice, initializeBulkActions, inspirationScopeChoice, inspirationTargetIds, readXp, tokenFieldList, tokenScopeChoice} from './bulk-actions.mjs';
 import {sceneTokenScopeChoice} from './scene-tokens.mjs';
 import {bulkHTML, bulkText} from './bulk-text.mjs';
 import {BULK_UNDO, readBulkUndo} from './bulk-undo.mjs';
@@ -28,7 +32,7 @@ import {bindVisibleSortables} from './tray-sort.mjs';
 import {saveRollPreset, rollPresetSummary} from './roll-presets.mjs';
 import {pendingRollRequests} from './pending-requests.mjs';
 
-const tabs = { rolls: "Roll Requests", situations: "Situations", bulk: "Bulk Actions", macros: "Macros", sound: "Sound", triggers: "Triggers", cheat: "Cheat Sheet", settings: "GM Settings", party: "Player Settings" };
+const tabs = TAB_LABELS;
 let popoutApp, popoutOpening=false;
 let root, open = false, tab = "rolls", state, saving = Promise.resolve();
 let terrainOptions = [];
@@ -39,14 +43,14 @@ let suppressSpecialtyToggle = false;
 let sortingPin = false;
 let sortableWarned = false;
 const get = key => game.settings.get(ID, key);
-const button = (action, label, id = "", extra = "") => `<button type="button" data-action="${action}" data-id="${e(id)}" ${extra}>${e(label)}</button>`;
+const button = (action, label, id = "", extra = "", icon = "") => `<button type="button" data-action="${action}" data-id="${e(id)}" ${extra}>${icon ? `<i class="${e(icon)}" aria-hidden="true"></i> ` : ""}${e(label)}</button>`;
 const deleteButton = (action, id, name) => `<button type="button" class="ml-icon-button" data-action="${action}" data-id="${e(id)}" title="Delete ${e(name)}" aria-label="Delete ${e(name)}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>`;
 const soundRow = inner => `<div class="gm-sound-row">${inner}</div>`;
 const savedButton = (action, name, id, remove) => soundRow(`${button(action,name,id,`title="${e(name)}"`)}${deleteButton(remove,id,name)}`);
 const option = (id, name, selected) => `<option value="${e(id)}" ${id === selected ? "selected" : ""}>${e(name)}</option>`;
-const column = (title, body, cls = "") => `<div class="ml-stack gm-column ${cls}" data-gap="4"><strong class="ml-section-label">${e(title)}</strong>${body}</div>`;
-const label = (name, content) => `<label class="gm-field"><span>${e(name)}</span>${content}</label>`;
-const inlineField = (name, content) => `<label class="gm-inline"><span>${e(name)}</span>${content}</label>`;
+const column = (title, body, cls = "", weight = "") => `<div class="ml-stack gm-column ${cls}" data-gap="4"><strong class="ml-section-label" ${weight ? `data-weight="${e(weight)}"` : ""}>${e(title)}</strong>${body}</div>`;
+const label = (name, content) => `<label class="gm-field"><span class="ml-card__body">${e(name)}</span>${content}</label>`;
+const inlineField = (name, content) => `<label class="gm-inline"><span class="ml-card__body">${e(name)}</span>${content}</label>`;
 const requestButton = (action, id, name, extra = "") => `<button type="button" class="ml-icon-button gm-row-action" data-action="${action}" data-id="${e(id)}" title="${e(name)}" aria-label="${e(name)}" ${extra}><i class="fa-solid fa-dice-d20" aria-hidden="true"></i></button>`;
 function requestRow({card, fields = "", blind = null, action, id = "", name, disabled = false, actions = ""}) {
   const blindControl = blind == null ? "" : `<label class="ml-check"><input type="checkbox" name="blind" ${blind ? "checked" : ""}><span>Blind roll</span></label>`;
@@ -90,7 +94,9 @@ async function form(title, content, actions = [["ok", "Save"]], {modal = true, v
 
 Hooks.once("init", () => {
   registerRequestRenderers();
-  game.settings.register(ID, SITUATIONS, {scope: "world", config: false, restricted: true, type: Array, default: [], onChange: () => refreshTray(["situations"])});
+  game.settings.register(ID, "favorites", {scope:"world", config:false, restricted:true, type:Array, default:[], onChange:()=>render()});
+  game.settings.register(ID, "enabledTabs", {scope:"world", config:false, restricted:true, type:Object, default:{}, onChange:()=>render()});
+  game.settings.register(ID, SITUATIONS, {scope: "world", config: false, restricted: true, type: Array, default: [], onChange: () => refreshTray(["situations", "favorites"])});
   class GameMasterSettings extends foundry.applications.api.ApplicationV2 {
     render() { settings().catch(fail); return this; }
   }
@@ -122,7 +128,9 @@ Hooks.once("ready", async () => {
   game.modules.get(ID).api = { integrationHealth:createGameMasterHealth({updateBoard:change=>persist(change),repairTrigger:repairGlobalTrigger,deathActors:()=>partyActorIds().map(id=>game.actors.get(id)).filter(Boolean),openRequests:()=>{toggle(true);tab='rolls';render();},openTriggers:id=>{toggle(true);tab='triggers';render();requestAnimationFrame(()=>{const card=[...root.querySelectorAll("[data-health-trigger]")].find(element=>element.dataset.healthTrigger===id);card?.scrollIntoView({block:'center'});});}}),toggle, requestCheck, requestEncounter:encounter, requestDeathSave:() => requestCheck({kind:"death",...state?.last.death}), rollOfFate, addTrigger, installTrigger, debugDrakkenheimCheat };
   game.modules.get(ID).api.popOut = () => act("popout-panel");
   initializeSituations();
+  initializeFavorites();
   game.modules.get(ID).api.sounds = {
+    stopAll: stopEverySound,
     list: kind => (game.settings.get(ID, 'board').saved ?? []).filter(entry => entry.type === (kind === 'music' ? 'playlist' : kind === 'ambience' ? 'ambience' : '')).map(entry => ({id: entry.id, name: savedName(entry.type, entry.config)})),
     play: (id, kind) => {
       gm();
@@ -142,11 +150,14 @@ Hooks.once("ready", async () => {
     if (row) {app.original = row; app.draft = structuredClone(row); app.draft.coins = situationCoins(row); app.draft.gold = 0;}
     return app.render({force: true,...core().ui.hostWindowOptions(root)});
   };
+  game.modules.get(ID).api.openScenes = game.modules.get(ID).api.openSituations;
+  game.modules.get(ID).api.editScene = game.modules.get(ID).api.editSituation;
+  game.modules.get(ID).api.playScene = id => changeSituation('play', {id});
   game.modules.get(ID).api.partyOverview = ({actors, user}) => {
     const allowed = new Set(actors.map(actor => actor.id));
-    const history = situationList().flatMap(row => (row.awards ?? []).filter(award => actors.some(actor => actor.uuid === award.actorUuid)).map(award => ({
-      id: `${row.id}:${award.actorUuid}`, at: award.at, name: user.isGM ? row.name : 'Situation rewards', detail: `${award.actorName} · ${award.status === 'awarded' ? 'Rewards received' : 'Reward delivery needs review'}`,
-      openLabel: user.isGM ? 'Open Situation' : 'Open Character', open: () => user.isGM ? game.modules.get(ID).api.openSituations(row.id) : game.actors.get(award.actorUuid.split('.').at(-1))?.sheet.render(true)
+    const history = situationList().flatMap(row => (row.awards ?? []).filter(award => actors.some(actor => (award.actorUuids ?? [award.actorUuid]).includes(actor.uuid))).map(award => ({
+      id: `${row.id}:${award.actorUuid}`, at: award.at, name: user.isGM ? row.name : 'Scene rewards', detail: `${award.actorName} · ${award.status === 'awarded' ? 'Rewards received' : 'Reward delivery needs review'}`,
+      openLabel: user.isGM ? 'Open Scene' : 'Open Character', open: () => user.isGM ? game.modules.get(ID).api.openSituations(row.id) : actors.find(actor => (award.actorUuids ?? [award.actorUuid]).includes(actor.uuid))?.sheet.render(true)
     })));
     return {history, activities: pendingRollRequests([...game.messages].filter(message => message.isContentVisible), {getRequest: validRequest, isComplete}).filter(({actorIds}) => actorIds.some(id => allowed.has(id))).map(({message, request}) => ({name: requestTitle(request), detail: "Pending roll request", openLabel: "Open Request", open: () => core().ui.openChatMessage(message)}))};
   };
@@ -175,7 +186,7 @@ Hooks.once("ready", async () => {
     if (suppressMacroClick && target.dataset.action === "macro") return;
     press(target, () => act(target.dataset.action, target.dataset.id, target));
   });
-  new foundry.applications.ux.ContextMenu(root,'[data-macro-uuid]',macroContextEntries({
+  new foundry.applications.ux.ContextMenu(root,'[data-macro-uuid]',[...macroContextEntries({
     remove: element => act("unpin-macro", element.dataset.macroUuid).catch(fail),
     toggleMe: element => toggleMacroRunOnLoad(RUN_ON_LOAD_FOR_ME, element.dataset.macroUuid).catch(fail),
     toggleEveryone: element => toggleMacroRunOnLoad(RUN_ON_LOAD_FOR_EVERYONE, element.dataset.macroUuid).catch(fail),
@@ -183,7 +194,14 @@ Hooks.once("ready", async () => {
     runsForMe: uuid => uuidList(game.settings.get(ID, RUN_ON_LOAD_FOR_ME)).includes(uuid),
     runsForEveryone: uuid => uuidList(game.settings.get(ID, RUN_ON_LOAD_FOR_EVERYONE)).includes(uuid),
     text: macroRunLabel
-  }),{jQuery:false,fixed:true});
+  }), {name:'Favorite / Unfavorite', icon:'<i class="fa-solid fa-heart"></i>', callback:element=>act('favorite-toggle',`macro:${element.dataset.macroUuid}`).catch(fail)}],{jQuery:false,fixed:true});
+  new foundry.applications.ux.ContextMenu(root,'[data-sound-preset]',[
+    {name:'Favorite / Unfavorite',icon:'<i class="fa-solid fa-heart"></i>',callback:element=>act('favorite-toggle',`sound:${element.dataset.soundPreset}`).catch(fail)},
+    {name:'Remove',icon:'<i class="fa-solid fa-trash"></i>',callback:element=>act('remove-saved',element.dataset.soundPreset).catch(fail)}
+  ],{jQuery:false,fixed:true});
+  new foundry.applications.ux.ContextMenu(root,'[data-favorite-key]',[
+    {name:'Unfavorite',icon:'<i class="fa-solid fa-heart"></i>',callback:element=>act('favorite-toggle',element.dataset.favoriteKey).catch(fail)}
+  ],{jQuery:false,fixed:true});
   root.addEventListener("submit",event=>{event.preventDefault();const id=event.target.dataset.rollCard;if(id==="check")sendCheck().catch(fail);else if(id)sendQuick(id).catch(fail);});
   root.addEventListener("change", event => {
     const card = event.target?.closest?.("[data-roll-card]");
@@ -209,7 +227,7 @@ Hooks.once("ready", async () => {
     if (event.key === "Escape") { toggle(false); event.stopPropagation(); }
     const current = event.target.closest('[role="tab"]');
     if (!current) return;
-    const ids = Object.keys(tabs), index = ids.indexOf(current.dataset.id);
+    const ids = visibleTabs(get("enabledTabs")), index = ids.indexOf(current.dataset.id);
     const next = event.key === "ArrowRight" ? ids[(index+1)%ids.length] : event.key === "ArrowLeft" ? ids[(index+ids.length-1)%ids.length] : event.key === "Home" ? ids[0] : event.key === "End" ? ids.at(-1) : ["Enter"," "].includes(event.key) ? current.dataset.id : null;
     if (next) { event.preventDefault(); tab = next; render(); root.querySelector(`#mlgm-tab-${next}`).focus(); }
   });
@@ -228,15 +246,17 @@ Hooks.once("ready", async () => {
 function toggle(value = !open, {focus = true} = {}) {
   if (!game.user?.isGM || !root) return;
   if(popoutApp){if(value===false)return popoutApp.close();popoutApp.element.ownerDocument.defaultView.focus();return;}
+  if (!open && value) tab = (get("favorites") ?? []).length && visibleTabs(get("enabledTabs")).includes("favorites") ? "favorites" : "rolls";
   open = Boolean(value); document.body.classList.toggle("mlgm-open", open); render();
   if (focus) root.querySelector(open ? "[role=tab][aria-selected=true]" : ".gm-handle")?.focus();
 }
 function saved(type) {
-  return state.saved.filter(s => s.type === type).map(s => savedButton("saved",savedName(s.type,s.config),s.id,"remove-saved")).join("");
+  return state.saved.filter(s => s.type === type).map(s => {const name = savedName(s.type,s.config); return actionCardHTML({layout:'compact', textStyle:'secondary-title', type:type === 'playlist' ? 'Playlist' : 'Ambience', label:name, action:'saved', id:s.id, icon:`fa-solid ${type === 'playlist' ? 'fa-music' : 'fa-volume-high'}`, controls:favoriteButton(`sound:${s.id}`,name), data:{soundPreset:s.id}});}).join("");
 }
-function soundColumn(title, action, label, type) {
-  return column(title, `${soundRow(button(action, label, "", 'class="gm-sound-add"'))}${saved(type)}`);
+function soundColumn(title,action,label,type){
+  return column(title,`<div class="ml-cluster">${button(action,label,"",'class="gm-sound-add ml-action-auto"',"fa-solid fa-plus")}</div><div class="gm-macros">${saved(type)}</div>`,"","normal");
 }
+
 function savedName(type,config) {
   if (type === "group" || type === "player") return `${game.i18n.localize(CONFIG.DND5E.skills[config.skill]?.label ?? config.skill)} Check${type === "player" ? ` - ${game.actors.get(config.actorIds?.[0])?.name ?? "Missing character"}` : ""}`;
   if (type === "playlist") return game.playlists.get(config.playlist)?.name ?? "Missing playlist";
@@ -280,19 +300,23 @@ function restoreControls(container, drafts) {
 }
 function render() {
   if (!root) return;
+  if (!visibleTabs(get("enabledTabs")).includes(tab)) tab = visibleTabs(get("enabledTabs"))[0];
   const controls = snapshotControls(root);
   rememberCheatSheet(root);
   const tabLabel = id => id === "cheat" ? cheatText("tab") : tabs[id];
   root.innerHTML = `<button type="button" data-action="toggle" class="ml-tray-handle gm-handle" aria-expanded="${open}" aria-controls="mlgm-tray" title="${open ? "Close" : "Open"} Game Master"><i class="fa-solid fa-chevron-${open ? "down" : "up"}" aria-hidden="true"></i><span>Game Master</span></button>
     <section id="mlgm-tray" class="window-content gm-tray" ${open ? "" : "hidden"}><div class="ml-app ml-app-shell"><header class="ml-hero"><i class="fa-solid fa-dice-d20 ml-hero__icon" aria-hidden="true"></i><div class="ml-hero__body"><h1>Morelord Game Master</h1><p>Your table, within reach.</p></div><div class="ml-actions"><button type="button" class="ml-icon-button" data-action="documentation" aria-label="Documentation" title="Documentation"><i class="fa-solid fa-book-open" aria-hidden="true"></i></button><button type="button" class="ml-icon-button" data-action="${popoutApp ? "dock-panel" : "popout-panel"}" aria-label="${popoutApp ? "Dock in Foundry" : "Pop Out"}" title="${popoutApp ? "Dock in Foundry" : "Pop Out"}"><i class="fa-solid ${popoutApp ? "fa-arrow-down-to-square" : "fa-arrow-up-right-from-square"}" aria-hidden="true"></i></button></div></header>
 
-    <nav class="ml-tabs ml-compact" role="tablist" aria-label="Game Master tools">${Object.keys(tabs).map(id => `<a data-action="tab" data-id="${id}" id="mlgm-tab-${id}" role="tab" tabindex="${tab === id ? 0 : -1}" aria-selected="${tab === id}" aria-controls="mlgm-panel">${e(tabLabel(id))}</a>`).join("")}</nav>
-    <section id="mlgm-panel" class="${tab === "sound" ? "ml-surface " : ""}ml-grid ml-compact gm-columns" data-columns="${["situations","triggers","macros","bulk","party","rolls","settings","cheat"].includes(tab) ? "1" : "3"}" role="tabpanel" aria-labelledby="mlgm-tab-${tab}">${content()}</section></div></section>`;
+    <nav class="ml-tabs ml-compact" role="tablist" aria-label="Game Master tools">${visibleTabs(get("enabledTabs")).map(id => `<a data-action="tab" data-id="${id}" id="mlgm-tab-${id}" role="tab" tabindex="${tab === id ? 0 : -1}" aria-selected="${tab === id}" aria-controls="mlgm-panel">${e(tabLabel(id))}</a>`).join("")}</nav>
+    <section id="mlgm-panel" ${tab === "sound" ? "data-sound-layout" : ""} class="${tab === "sound" ? "ml-surface " : ""}ml-grid ml-compact gm-columns" data-columns="${["favorites","situations","triggers","macros","bulk","party","rolls","settings","cheat","sound"].includes(tab) ? "1" : "3"}" role="tabpanel" aria-labelledby="mlgm-tab-${tab}">${content()}</section></div></section>`;
   mountSituations(root);
+  mountFavoriteControls();
+  iconizeActionButtons(root);
   restoreControls(root, controls);
   syncCharacterField(root.querySelector('[data-roll-card="check"]'));
   syncUndoButton();
   core().ui.applyPageLayout({element:root});
+  activateRangeControls(root);
   bindTraySorting();
 }
 function syncUndoButton() {
@@ -302,6 +326,7 @@ function syncUndoButton() {
   button.disabled = bulkBusy || empty;
   const label = bulkText(empty ? 'undo.none' : 'undo.button');
   button.textContent = label;
+  button.insertAdjacentHTML?.("afterbegin", '<i class="fa-solid fa-rotate-left" aria-hidden="true"></i> ');
   if (empty) {
     button.setAttribute('title', label);
     button.setAttribute('data-tooltip', label);
@@ -310,21 +335,69 @@ function syncUndoButton() {
     button.removeAttribute('data-tooltip');
   }
 }
+
+function mountFavoriteControls() {
+  for (const card of root.querySelectorAll('[data-roll-card]')) {
+    const id = card.dataset.rollCard;
+    if (id === 'check') continue;
+    const title = card.querySelector('.gm-specialty-title');
+    if (title) {
+      const header = document.createElement('div'); header.className = 'ml-item-row';
+      const text = document.createElement('div'); text.className = 'ml-stack';
+      title.replaceWith(header); text.append(title); header.append(text);
+      header.insertAdjacentHTML('beforeend', favoriteButton(`quick:${id}`, SPECIALTIES.find(item => item.id === id)?.label ?? id));
+    }
+  }
+  for (const card of root.querySelectorAll('[data-mlgm-bulk]')) {
+    const id = card.dataset.mlgmBulk;
+    const actions = document.createElement('div'); actions.className = 'ml-actions';
+    actions.innerHTML = button('save-bulk-preset', 'Save Bulk Action', id);
+    const play=card.querySelector(`button[data-action="bulk-${id}"]`);
+    const save=actions.firstElementChild; save.dataset.saveBulk='';
+    if (play) {play.innerHTML='<i class="fa-solid fa-play" aria-hidden="true"></i>'; play.classList.add('ml-icon-button');play.setAttribute('aria-label','Play Bulk Action');play.title='Play Bulk Action';if(play.disabled)core().ui.setDisabled(play,play.dataset.disabledReason??(bulkBusy?'Wait for the current bulk action to finish.':'Choose player characters in Player Settings.'));(id==='coins'?card.querySelector('[data-action="bulk-coins-clear"]'):play).insertAdjacentElement('afterend',save);} else card.append(actions);
+  }
+}
+function bulkPresetsHTML() {
+  const rows = (state.saved ?? []).filter(entry => entry.type === 'bulk');
+  if (!rows.length) return '';
+  return `<section class="ml-card ml-stack ml-saved-actions" aria-label="Saved Bulk Actions" data-ml-game-master-bulk-presets><div class="ml-grid ml-game-master-preset-grid">${rows.map(row => `<article class="ml-card ml-stack"><header class="ml-game-master-preset-heading"><strong>${e(row.name)}</strong>${favoriteButton(`bulk:${row.id}`, row.name)}</header><small>${e(row.config.kind)}</small><div class="ml-actions">${iconButtonHTML({action:'run-bulk-preset',id:row.id,label:`Play ${row.name}`,icon:'fa-solid fa-play'})}${deleteButton('delete-bulk-preset', row.id, row.name)}</div></article>`).join('')}</div></section>`;
+}
+async function saveBulkAction(kind) {
+  const card = root.querySelector(`[data-mlgm-bulk="${kind}"]`);
+  if (!card) throw Error('Reopen Bulk Actions before saving.');
+  const config = readBulkPreset(card, kind);
+  const result = await form('Save Bulk Action', label('Name', input('name', '', 'maxlength="100" required')), [['save', 'Save'], ['cancel', 'Cancel']]);
+  if (result?.action !== 'save') return;
+  await persist(next => {next.saved = saveBulkPreset(next.saved ?? [], {name:result.data.get('name'), config, id:foundry.utils.randomID()});});
+  render();
+}
+async function runFavoriteQuick(id) {
+  await saving;
+  const config = state.last[id] ?? {};
+  if (id === 'fate') return rollOfFate({scope:config.scope === 'party' ? 'party' : 'tokens', actors:partyActorIds().map(id=>game.actors.get(id)).filter(Boolean)});
+  const common = {blind:config.blind === true, actorIds:partyActorIds()};
+  if (id === 'encounter') return createRequest({...common, kind:'encounter', die:config.die ?? state.last.die ?? 8});
+  if (id === 'foraging') return createRequest({...common, kind:'foraging', terrainIndex:config.terrainIndex ?? 2});
+  if (id === 'search') return createRequest({...common, kind:'delerium', zoneId:config.zoneId ?? 'outer'});
+  if (id === 'death' || id === 'hoard') return createRequest({...common, ...config, kind:id, actorIds:[config.actorIds?.[0] ?? common.actorIds[0]].filter(Boolean), ...(id === 'hoard' ? {band:config.band ?? HOARD_BANDS[0].id} : {})});
+  throw Error('This specialty is unavailable.');
+}
 function content() {
-  if (tab === "situations") return `<section class="ml-stack"><div class="ml-actions">${button("situation-new", "New Situation")}</div><div class="ml-stack" data-ml-game-master-situations-list></div></section>`;
-  if (tab === "rolls") return `<div class="ml-stack gm-request-rows" data-gap="4">${checkBuilder()}${rollPresets()}${specialtyGrid()}${pendingRequests()}</div>`;
-  if (tab === "bulk") { const last = state?.last ?? {}; return bulkPanel({actorIds: partyActorIds(), coins: last.bulkCoins, coinAction: last.bulkCoinAction, xp: last.bulkXp, xpAction: last.bulkXpAction, inspiration: last.bulkInspiration, tokenScope: last.bulkTokenScope, sceneTokens: last.sceneTokens, busy: bulkBusy, undo: readBulkUndo(), cards: readLayout("bulk")}); }
+  if (tab === 'favorites') return favoritesHTML(favoriteCatalog({board:state,scenes:situationList(),macros:get('macros') ?? [],specialties:SPECIALTIES,macroFor:uuid=>fromUuidSync(uuid),soundName:entry=>savedName(entry.type,entry.config),macroIndicators}), get('favorites') ?? []);
+  if (tab === "situations") return `<section class="ml-stack"><div class="ml-actions">${button("situation-new", "New Scene")}</div><div class="ml-stack" data-ml-game-master-situations-list></div></section>`;
+  if (tab === "rolls") return `<div class="ml-stack gm-request-rows" data-gap="4">${rollPresets()}${checkBuilder()}${specialtyGrid()}${pendingRequests()}</div>`;
+  if (tab === "bulk") { const last = state?.last ?? {}; return bulkPanel({saved:bulkPresetsHTML(),actorIds: partyActorIds(), coins: last.bulkCoins, coinAction: last.bulkCoinAction, xp: last.bulkXp, xpAction: last.bulkXpAction, inspiration:last.bulkInspiration,inspirationScope:last.bulkInspirationScope,inspirationActor:last.bulkInspirationActor,characters:playerCharacters(), tokenScope: last.bulkTokenScope, sceneTokens: last.sceneTokens, busy: bulkBusy, undo: readBulkUndo(), cards: readLayout("bulk")}); }
   if (tab === "party") return partySettings();
   if (tab === "settings") return `<div class="ml-stack gm-settings" data-gap="4">${gmSettings()}</div>`;
   if (tab === "triggers") return `<div class="ml-grid gm-triggers" data-columns="3">${triggerCards()}</div>`;
   if (tab === "cheat") return renderCheatSheet({order: trayLayout().cheatOrder, hidden: trayLayout().cheatHidden});
   if (tab === "sound") {
     const playing = game.playlists.contents.flatMap(p => p.sounds.filter(s=>s.playing).map(s=>({p,s})));
-    const cards = playing.map(({p,s})=>{const percent=percentFromVolume(s.volume); const ambience=p.getFlag?.(ID,"ambience"); const title=ambience ? ambienceShownName(s) : (s.name ?? ""); const subtitle=ambience ? ambienceGroupName(s) : (p.name ?? ""); return `<div class="ml-card ml-stack"><strong>${e(title)}</strong>${subtitle ? `<small>${e(subtitle)}</small>` : ""}<div class="ml-item-row"><input type="range" min="0" max="1" step="0.01" value="${(percent / 100).toFixed(2)}" data-playlist="${p.id}" data-sound="${s.id}" aria-label="${e(title)} volume" aria-valuetext="${percent}%"><span data-volume-readout>${percent}%</span>${button("stop-sound","Stop",`${p.id}:${s.id}`)}</div></div>`;}).join("");
+    const cards = playing.map(({p,s})=>{const percent=percentFromVolume(s.volume); const ambience=p.getFlag?.(ID,"ambience"); const title=ambience ? ambienceShownName(s) : (s.name ?? ""); const subtitle=ambience ? ambienceGroupName(s) : (p.name ?? ""); return `<div class="ml-card ml-stack"><span>${e(title)}</span>${subtitle ? `<small>${e(subtitle)}</small>` : ""}<div class="ml-item-row"><input type="range" min="0" max="1" step="0.01" value="${(percent / 100).toFixed(2)}" data-playlist="${p.id}" data-sound="${s.id}" aria-label="${e(title)} volume" aria-valuetext="${percent}%"><span data-volume-readout>${percent}%</span>${button("stop-sound","Stop",`${p.id}:${s.id}`)}</div></div>`;}).join("");
     const stopAll = button("stop-all-sound","Stop All Sound");
-    return soundColumn("Playlists", "playlist", "Add Playlist", "playlist")
+    return `<div class="ml-game-master-sound-layout"><div class="ml-stack">`+soundColumn("Playlists", "playlist", "Add Playlist", "playlist")
       + soundColumn("Ambience", "ambience", "Add Ambience", "ambience")
-      + `<div class="ml-stack gm-column" data-gap="4"><div class="ml-stack">${label("All track volumes (%)",input("allTrackVolume",state.last.allTrackVolume ?? 25,'id="ml-game-master-track-volume" type="number" min="0" max="100" step="1" required'))}${button("set-track-volumes",settingTrackVolumes ? "Setting volumes…" : "Set All Track Volumes","",settingTrackVolumes ? "disabled" : "")}<small>Applies to every song in every playlist, including stopped tracks.</small>${label("Ambience volume (%)",input("ambienceVolume",state.last.ambienceVolume ?? 40,'id="ml-game-master-ambience-volume" type="number" min="0" max="100" step="1" required'))}${button("set-ambience-volumes","Set Ambience Volumes")}<small>Sets every ambience layer that is playing now.</small></div>${column("Now Playing",cards + stopAll + (playing.some(({p})=>!p.getFlag(ID,"ambience")) ? button("stop-music","Stop Music") : "") + (playing.some(({p})=>p.getFlag(ID,"ambience")) ? button("stop-ambience","Stop Ambience") : ""))}</div>`;
+      + `</div><div class="ml-stack gm-column" data-gap="4"><div class="ml-stack">${label("All track volumes (%)",percentageSliderHTML({name:"allTrackVolume",id:"ml-game-master-track-volume",value:state.last.allTrackVolume??25,label:"All track volumes"}))}${button("set-track-volumes",settingTrackVolumes ? "Setting volumes…" : "Set All Track Volumes","",settingTrackVolumes ? "disabled" : "")}<small>Applies to every song in every playlist, including stopped tracks.</small>${label("Ambience volume (%)",percentageSliderHTML({name:"ambienceVolume",id:"ml-game-master-ambience-volume",value:state.last.ambienceVolume??40,label:"Ambience volume"}))}${button("set-ambience-volumes","Set Ambience Volumes")}<small>Sets every ambience layer that is playing now.</small></div>${column("Now Playing",cards + (playing.some(({p})=>!p.getFlag(ID,"ambience")) ? button("stop-music","Stop Music") : "") + (playing.some(({p})=>p.getFlag(ID,"ambience")) ? button("stop-ambience","Stop Ambience") : "") + stopAll,"","normal")}</div></div>`;
   }
   if (tab === "macros") return `<div class="gm-macros">${macroButtons()}</div>`;
   return "";
@@ -363,14 +436,14 @@ function checkBuilder() {
 function rollPresets() {
   const presets = (state.saved ?? []).filter(entry => entry.type === "check");
   if (!presets.length) return "";
-  return `<section class="ml-card ml-stack" data-ml-game-master-roll-presets><strong class="ml-section-label">Saved Roll Requests</strong><div class="ml-grid ml-game-master-preset-grid">${presets.map(preset => `<article class="ml-card ml-stack" data-preset-id="${e(preset.id)}"><header class="ml-game-master-preset-heading"><strong class="ml-card__body">${e(preset.name)}</strong><span class="ml-status" data-tone="muted" role="img" tabindex="0" aria-label="${preset.config.blind === true ? "Blind roll" : "Public roll"}" data-tooltip="${preset.config.blind === true ? "Blind roll" : "Public roll"}"><i class="fa-solid ${preset.config.blind === true ? "fa-eye-slash" : "fa-eye"}" aria-hidden="true"></i></span></header>${presetSummary(preset.config)}<div class="ml-actions ml-card__footer">${requestButton("roll-check-preset", preset.id, `Roll ${preset.name}`)}${deleteButton("delete-check-preset", preset.id, preset.name)}</div></article>`).join("")}</div></section>`;
+  return `<section class="ml-card ml-stack ml-saved-actions" aria-label="Saved Roll Requests" data-ml-game-master-roll-presets><div class="ml-grid ml-game-master-preset-grid">${presets.map(preset => `<article class="ml-card ml-stack" data-preset-id="${e(preset.id)}"><header class="ml-game-master-preset-heading"><strong class="ml-card__body">${e(preset.name)}</strong>${favoriteButton(`preset:${preset.id}`, preset.name)}</header>${presetSummary(preset.config)}<div class="ml-actions ml-card__footer">${requestButton("roll-check-preset", preset.id, `Roll ${preset.name}`)}${deleteButton("delete-check-preset", preset.id, preset.name)}</div></article>`).join("")}</div></section>`;
 }
 function presetSummary(config) {
   const checkLabel = checkChoices(config.checkType, catalogs()).find(choice => choice.id === config.checkId)?.label;
   return `<small class="ml-stack" data-gap="1" data-ml-game-master-preset-summary>${rollPresetSummary(config, {
     checkLabel: checkLabel ? game.i18n.localize(checkLabel) : config.checkId,
     actorName: game.actors.get(config.actorId)?.name
-  }).map(line => `<span>${e(line)}</span>`).join("")}</small>`;
+  }).slice(0,2).map((line,index) => `<span>${e(line)}${index === 1 ? ` <i class="fa-solid ${config.blind ? 'fa-eye-slash' : 'fa-eye'}" title="${config.blind ? 'Blind roll' : 'Public roll'}" aria-label="${config.blind ? 'Blind roll' : 'Public roll'}"></i>` : ''}</span>`).join("")}</small>`;
 }
 function pendingRequests() {
   const pending = pendingRollRequests(game.messages, {getRequest: validRequest, isComplete});
@@ -533,9 +606,11 @@ async function sendBulkInspiration(action) {
   if (bulkBusy) return;
   await saving;
   if (bulkBusy) return;
+  const scope=inspirationScopeChoice(root.querySelector('[name="bulkInspirationScope"]')?.value),actorId=root.querySelector('[name="bulkInspirationActor"]')?.value;
+  const actorIds=inspirationTargetIds(scope,actorId);
   bulkBusy = true; render();
   try {
-    const result = await applyBulkInspiration(action);
+    const result = await applyBulkInspiration(action,undefined,{scope,actorIds});
     if (result?.unchanged) notify(result.notice);
     else {
       if (!result?.messageId) throw Error(bulkText('error.noGm'));
@@ -612,10 +687,12 @@ function macroRunLabel(key) {
   } catch { /* The English catalog string remains. */ }
   return RUN_ON_LOAD_COPY[key] ?? key;
 }
+function macroIndicators(uuid) {
+  const marks = macroRunMarks({forMe:uuidList(get(RUN_ON_LOAD_FOR_ME)).includes(uuid), forEveryone:uuidList(get(RUN_ON_LOAD_FOR_EVERYONE)).includes(uuid), text:macroRunLabel});
+  return marks ? `<span class="ml-action-card__label-controls">Start on Load ${marks}</span>` : '';
+}
 function macroButtons() {
-  const mine = new Set(uuidList(get(RUN_ON_LOAD_FOR_ME)));
-  const everyone = new Set(uuidList(get(RUN_ON_LOAD_FOR_EVERYONE)));
-  return (get("macros") ?? []).map(uuid=>{const macro=fromUuidSync(uuid),name=macro?.name ?? "Missing macro";return `<button type="button" class="gm-macro" data-macro-uuid="${e(uuid)}" data-action="macro" data-id="${e(uuid)}" title="${e(name)}" aria-label="${e(name)}"><img src="${e(macro?.img ?? "icons/svg/dice-target.svg")}" alt="" width="32" height="32" draggable="false"><span>${e(name)}</span>${macroRunMarks({ forMe: mine.has(uuid), forEveryone: everyone.has(uuid), text: macroRunLabel })}</button>`;}).join("");
+  return (get("macros") ?? []).map(uuid => {const macro=fromUuidSync(uuid), name=macro?.name ?? "Missing macro"; return actionCardHTML({layout:'corner', label:name, action:'macro', id:uuid, image:macro?.img ?? 'icons/svg/dice-target.svg', labelControls:macroIndicators(uuid), controls:favoriteButton(`macro:${uuid}`,name), data:{macroUuid:uuid}});}).join("");
 }
 async function toggleMacroRunOnLoad(key, uuid) {
   gm();
@@ -657,7 +734,7 @@ function gmSettings() {
   const bulk = layoutRows("bulk", BULK_CARDS, layout.bulkOrder, layout.bulkHidden);
   const triggers = layoutRows("triggers", (state?.triggers ?? []).map(trigger => ({id: trigger.id, label: trigger.name || "Trigger"})), layout.triggerOrder, layout.triggerHidden);
   const cheat = layoutRows("cheat", CHEAT_LAYOUT, layout.cheatOrder, layout.cheatHidden);
-  return `<div class="ml-grid" data-columns="auto">${settingsSection("Roll Requests", "rolls", rolls)}${settingsSection("Bulk Actions", "bulk", bulk)}${settingsSection("Triggers", "triggers", triggers)}${settingsSection("Cheat Sheet", "cheat", cheat)}</div>`;
+  return `<div class="ml-grid" data-columns="auto"><section class="ml-card ml-stack"><strong class="gm-specialty-title">Enabled Tabs</strong><div class="gm-settings-list ml-stack" data-gap="1">${Object.entries(tabs).filter(([id])=>!["settings","party"].includes(id)).map(([id,name])=>`<label class="ml-check"><input type="checkbox" name="enabledTab" value="${id}" ${get("enabledTabs")?.[id] !== false ? "checked" : ""}><span class="ml-card__body">${e(name)}</span></label>`).join("")}</div></section>${settingsSection("Roll Requests", "rolls", rolls)}${settingsSection("Bulk Actions", "bulk", bulk)}${settingsSection("Triggers", "triggers", triggers)}${settingsSection("Cheat Sheet", "cheat", cheat)}</div>`;
 }
 function layoutRows(group, catalog, order, hidden) {
   const off = new Set(hidden ?? []);
@@ -732,6 +809,19 @@ async function dropMacro(event) {
 }
 
 async function act(action, id, target) {
+  gm();
+  if (action === 'favorite-toggle') {await toggleFavorite(id); render(); return;}
+  if (action === 'save-bulk-preset') return saveBulkAction(id);
+  if (action === 'delete-bulk-preset') {await persist(next=>{next.saved=next.saved.filter(entry=>entry.id!==id || entry.type!=='bulk');});render();return;}
+  if (action === 'run-bulk-preset') {
+    if (bulkBusy) return;
+    const row = state.saved.find(entry=>entry.id===id && entry.type==='bulk');
+    if(!row)throw Error('This saved Bulk Action is unavailable.');
+    bulkBusy=true;
+    try {await runBulkPreset(row.config);}finally{bulkBusy=false;render();}
+    return;
+  }
+  if (action === 'favorite-quick') return runFavoriteQuick(id);
   gm();
   if(action==='popout-panel') {
     if(popoutApp){popoutApp.element.ownerDocument.defaultView.focus();return;}
@@ -820,8 +910,12 @@ async function act(action, id, target) {
 }
 async function onChange(event) {
   const el = event.target;
+  if (el.name === 'enabledTab') {await game.settings.set(ID, 'enabledTabs', {...(get('enabledTabs') ?? {}), [el.value]:el.checked}); return;}
+  const quick = el.closest('[data-roll-card]')?.dataset.rollCard;
+  if (quick && quick !== 'check') {await persist(next=>{next.last[quick] = quick === 'fate' ? {scope:el.closest('form').querySelector('[name="scope"]').value} : readQuick(quick);}); return;}
   if (el.name === 'bulkCoinAction') { root.querySelector('[data-action=bulk-coins]').textContent = el.value.endsWith('-remove') ? 'Take' : bulkText('coins.apply'); await persist(n => { n.last.bulkCoinAction = el.value; }); return; }
   if (el.name === 'bulkXpAction') { await persist(n => { n.last.bulkXpAction = bulkXpChoice(el.value); }); return; }
+  if(el.name==='bulkInspirationScope'||el.name==='bulkInspirationActor'){await persist(n=>{n.last[el.name]=el.value;});render();return;}
   if (el.name === 'bulkInspirationAction') { await persist(n => { n.last.bulkInspiration = el.value === 'clear' ? 'clear' : 'grant'; }); return; }
   if (el.name === 'bulkTokenScope') { await persist(n => { n.last.bulkTokenScope = tokenScopeChoice(el.value); }); return; }
   const sceneTokenField = {bulkDispositionScope: ['disposition', 'scope'], bulkDisposition: ['disposition', 'value'], bulkVisionScope: ['vision', 'scope'], bulkVision: ['vision', 'value'], bulkBarsScope: ['bars', 'scope'], bulkBars: ['bars', 'value'], bulkNameScope: ['name', 'scope'], bulkName: ['name', 'value']}[el.name];
@@ -1242,15 +1336,15 @@ function refreshTray(tabs) {
   render();
 }
 Hooks.on("morelordGameMasterTriggersChanged", () => refreshTray(["triggers"]));
-for (const hook of ["updatePlaylist", "updatePlaylistSound"]) Hooks.on(hook, () => { if (settingTrackVolumes) return; refreshTray(["sound"]); });
-for (const hook of ["createMacro", "updateMacro", "deleteMacro"]) Hooks.on(hook, () => refreshTray(["macros"]));
+for (const hook of ["updatePlaylist", "updatePlaylistSound"]) Hooks.on(hook, () => { if (settingTrackVolumes) return; refreshTray(["sound", "favorites"]); });
+for (const hook of ["createMacro", "updateMacro", "deleteMacro"]) Hooks.on(hook, () => refreshTray(["macros", "favorites"]));
 Hooks.on("updateUser", () => refreshTray(["party", "rolls", "bulk"]));
 for (const hook of ["createChatMessage", "updateChatMessage", "deleteChatMessage"]) Hooks.on(hook, message => {
   if (message.getFlag(ID, "request") || message.getFlag(ID, "result")) refreshTray(["rolls"]);
 });
 Hooks.on("updateSetting", setting => {
   if (!game.user.isGM) return;
-  if (setting.key === `${ID}.macros` || setting.key === `${ID}.${RUN_ON_LOAD_FOR_EVERYONE}`) refreshTray(["macros"]);
+  if (setting.key === `${ID}.macros` || setting.key === `${ID}.${RUN_ON_LOAD_FOR_EVERYONE}`) refreshTray(["macros", "favorites"]);
   if (setting.key === `${ID}.specialtyOrder` || setting.key === `${ID}.trayLayout`) refreshTray(["settings", "rolls", "bulk", "triggers", "cheat"]);
   if (setting.key === 'dnd5e.primaryParty') refreshTray(['bulk']);
   if (setting.key === `${ID}.${BULK_UNDO}`) syncUndoButton();
@@ -1258,7 +1352,7 @@ Hooks.on("updateSetting", setting => {
     state = foundry.utils.deepClone(get("board"));
     if (localBoardWrite || trayPointer || JSON.stringify(state) === ownBoardJSON) return;
     ownBoardJSON = "";
-    if (open && ["situations", "rolls", "sound", "triggers", "party", "settings", "macros", "bulk"].includes(tab)) render();
+    if (open && ["favorites", "situations", "rolls", "sound", "triggers", "party", "settings", "macros", "bulk"].includes(tab)) render();
   }
   if (SPECIALTIES.some(specialty => setting.key === `${ID}.${specialty.setting}`)) refreshTray(["rolls", "settings"]);
 });
@@ -1384,5 +1478,5 @@ async function settings() {
   });
 }
 
-Hooks.on("morelordCoreConfigureSourcesChanged", () => refreshTray(["situations"]));
-for (const type of ["Scene", "JournalEntry", "Macro", "Item", "Actor"]) for (const action of ["create", "update", "delete"]) Hooks.on(`${action}${type}`, () => refreshTray(["situations"]));
+Hooks.on("morelordCoreConfigureSourcesChanged", () => refreshTray(["situations", "favorites"]));
+for (const type of ["Scene", "JournalEntry", "Macro", "Item", "Actor"]) for (const action of ["create", "update", "delete"]) Hooks.on(`${action}${type}`, () => refreshTray(["situations", "favorites"]));

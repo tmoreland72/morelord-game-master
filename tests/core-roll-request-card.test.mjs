@@ -53,7 +53,7 @@ function chatRoot(content) {
   return root;
 }
 
-test("every request kind renders through Core's roll-request card, rolls player-side, and keeps blind and whisper rules", async () => {
+test("ordinary requests use Core cards, Delerium uses window-only requests, and blind and whisper rules are preserved", async () => {
   const events = new Map();
   globalThis.Hooks = {on(name, fn) { events.set(name, [...(events.get(name) ?? []), fn]); return fn; }, off() {}, call() { return true; }};
   const gm = {id: "gm", isGM: true, active: true, name: "GM"}, player = {id: "player", isGM: false, active: true, name: "Pat"};
@@ -116,12 +116,13 @@ test("every request kind renders through Core's roll-request card, rolls player-
     assert.equal(request.content.match(/data-ml-core-roll="normal"/g).length, 1);
   }
 
-  // Delerium Search: the skill choice and Decline come from Core's card, and Finalize stays inside it for the GM.
+  // Search requests use a private GM record, never a second chat roll UI.
   const search = await createRequest({kind: "delerium", actorIds: [actor.id], zoneId: "outer"});
-  assert.match(search.content, /<select data-ml-roll-choice[^>]*>.*Arcana.*Investigation.*Survival.*<\/select>/);
-  assert.equal(search.content.match(/data-ml-roll-decline/g).length, 1);
-  assert.match(search.content, /Decline search/);
-  assert.match(search.content, /data-mlgm-finalize>Finalize \/ open search results \(GM\)<\/button><\/section><\/div>$/);
+  assert.match(search.content, /data-mlgm-search-record/);
+  assert.match(search.content, /data-mlgm-search-progress/);
+  assert.doesNotMatch(search.content, /data-ml-core-roll|data-mlgm-actor|data-ml-roll-choice|Decline search/);
+  assert.equal(search.getFlag("morelord-core", "rollRequest"), undefined);
+  assert.deepEqual(search.whisper, ["gm"]);
   assert.equal(search.getFlag(ID, "request").searchSession.messageMode, "blind");
 
   // Clicking a Core button rolls on the clicking client and sends exactly one prepared roll to the GM.
@@ -147,24 +148,11 @@ test("every request kind renders through Core's roll-request card, rolls player-
   assert.deepEqual(result.whisper, ["gm"]);
   assert.equal(animated, 0);
 
-  // The search card's choice and Decline reach the GM as the picked skill or "decline".
-  sent.length = 0;
-  const searchRoot = chatRoot(search.content);
-  render(search, searchRoot);
-  const buttons = searchRoot.querySelectorAll("[data-mlgm-actor], [data-ml-core-roll]");
-  assert.equal(buttons.length, 2);
-  buttons[0].row.choice = "inv";
-  await buttons[0].click();
-  assert.equal(sent.at(-1).data.skillId, "inv");
-  await buttons[1].click();
-  assert.equal(sent.at(-1).data.skillId, "decline");
-  assert.equal(sent.at(-1).data.roll, undefined);
-
   // Without Core's card the older markup, and its buttons, still work.
   withCore(null);
   const plain = requestHTML(check.getFlag(ID, "request"));
   assert.match(plain, /^<section class="ml-chat-card ml-stack mlgm-request">/);
   assert.equal(plain.match(/data-mlgm-actor="/g).length, 2);
   assert.doesNotMatch(plain, /ml-core-roll-request|data-ml-core-roll/);
-  assert.match(requestHTML(search.getFlag(ID, "request")), /data-mlgm-search-skill[\s\S]*data-mlgm-skill="decline"[\s\S]*data-mlgm-finalize/);
+  assert.match(requestHTML(search.getFlag(ID, "request")), /data-mlgm-search-progress/);
 });

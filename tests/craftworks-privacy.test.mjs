@@ -111,7 +111,7 @@ test("the authority GM awards through Core and keeps a blind search private", as
   const session = deleriumSearch.start("outer", {id: "search", scene: canvas.scene});
   session.messageMode = "blind";
   deleriumSearch.attempt(session, {userId: "actor:aster", actorUuid: recipient.uuid, skillId: "arc", total: 25, naturalD20: 20});
-  deleriumSearch.attempt(session, {userId: "actor:bram", actorUuid: "Actor.bram", skillId: "inv", total: 16, naturalD20: 16});
+  deleriumSearch.attempt(session, {userId: "actor:bram", actorUuid: "Actor.bram", skillId: "arc", total: 10, naturalD20: 10});
   await deleriumSearch.finalize(session);
   assert.equal(session.rewards.length, 1);
   assert.equal(session.rewards[0].formula, "3d6");

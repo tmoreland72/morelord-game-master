@@ -1,3 +1,4 @@
+import {iconizeActionButtons} from '../../morelord-core/scripts/ui/action-card.js';
 export function warnDialog(form, field, message) {
   globalThis.ui?.notifications?.warn(message);
   const target = typeof field === "string" ? form?.querySelector?.(`[name="${field}"]`) : field;
@@ -45,6 +46,7 @@ function dialogClass() {
     async _onRender(context, options) {
       await super._onRender?.(context, options);
       const root = this.element;
+      iconizeActionButtons(root);
       const form = root?.matches?.("form") ? root : root?.querySelector?.("form");
       if (form) form.noValidate = true;
     }

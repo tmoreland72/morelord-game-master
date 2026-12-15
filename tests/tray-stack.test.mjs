@@ -18,7 +18,7 @@ function element(tag, z = '100') {
 test('the tray layer stays above windows and below tooltips', () => {
   assert.match(css, /--mlgm-window-gap:\s*1000/);
   assert.match(css, /z-index:\s*calc\(var\(--z-index-window\)\s*\+\s*var\(--mlgm-window-gap\)\)/);
-  assert.match(css, /body > dialog\.roll-configuration \{ z-index: calc\(var\(--z-index-window\) \+ 1001\) !important; \}/);
+  assert.match(css, /body:not\(\.detached\) > dialog\.roll-configuration \{ z-index: calc\(var\(--z-index-window\) \+ 1001\) !important; \}/);
   assert.doesNotMatch(css, /z-index:\s*calc\(var\(--z-index-tooltip\)/);
 });
 
@@ -107,11 +107,12 @@ test('dialogs and chat popouts stack above the tray and focused windows stay bel
       appv1: {api: {Application, Dialog}}
     }
   };
+  let legacyCounterAccesses = 0;
+  Object.defineProperty(env, '_maxZ', {get() {legacyCounterAccesses++;throw Error('Do not read the deprecated global counter');}, set() {legacyCounterAccesses++;throw Error('Do not write the deprecated global counter');}});
   function bump(app) {
     const current = Number(app.element.style.zIndex) || 0;
-    const next = Math.max(ApplicationV2._maxZ, env._maxZ, current) + 1;
+    const next = Math.max(ApplicationV2._maxZ, current) + 1;
     ApplicationV2._maxZ = next;
-    env._maxZ = next;
     app.position.zIndex = next;
     app.element.style.zIndex = String(next);
   }
@@ -158,7 +159,7 @@ test('dialogs and chat popouts stack above the tray and focused windows stay bel
   sheet.bringToFront();
   assert.ok(z(sheet) > sheetZ && z(sheet) < 1100, 'focusing a window keeps it in the window band');
   assert.ok(z(dialog) > 1100, 'the dialog stays above the tray');
-  assert.ok(ApplicationV2._maxZ < 1100 && env._maxZ < 1100, 'the shared counter returns to the window band');
+  assert.ok(ApplicationV2._maxZ < 1100, 'the shared counter returns to the window band');
 
   const modal = new DialogV2();
   modal.element.modal = true;
@@ -171,6 +172,7 @@ test('dialogs and chat popouts stack above the tray and focused windows stay bel
   sheet.setPosition({zIndex: 5000});
   assert.ok(z(sheet) < 1100, 'a window position above the tray is put back under it');
   assert.ok(z(dialog) > z(sheet));
+  assert.equal(legacyCounterAccesses, 0, "Only the Foundry 14 namespaced counter is used.");
 });
 
 test('a roll configuration dialog opened inside a sheet is moved above the tray', () => {

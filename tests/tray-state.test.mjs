@@ -26,7 +26,7 @@ test('using a feature leaves the tray open; Escape and the handle still close it
   const focused = [];
   const classes = new Set(['mlgm-open']);
   const context = vm.createContext({
-    open: true, popoutApp:null,
+    open: true, popoutApp:null, get:()=>[],visibleTabs:()=>["favorites","rolls"],
     root: {querySelector(selector) { return {focus() { focused.push(selector); }}; }},
     game: {user: {isGM: true}},
     document: {body: {classList: {toggle(name, on) { if (on) classes.add(name); else classes.delete(name); }}}},
@@ -53,7 +53,7 @@ test('the tray stacks above Foundry windows and below popups', () => {
   assert.match(source, /installTrayStack\(root\)/);
   assert.match(source, /const notify = text => ui\.notifications\.info\(text\)/);
   assert.match(source, /message\.getFlag\(ID, "request"\) \|\| message\.getFlag\(ID, "result"\)\) refreshTray\(\["rolls"\]\)/);
-  assert.match(source, /refreshTray\(\["sound"\]\)/);
+  assert.match(source, /refreshTray\(\["sound", "favorites"\]\)/);
   assert.match(source, /refreshTray\(\["party", "rolls", "bulk"\]\)/);
 });
 

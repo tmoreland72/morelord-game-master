@@ -1,3 +1,4 @@
+import { deleriumSearchSummary as searchSummary } from "../../morelord-core/scripts/ui/delerium-search-summary.js";
 import { afterDiceAnimation } from "../../morelord-core/scripts/services/dice-animation.js";
 import { canRollForActor, markRollCompleted, isRollSubmitted, submitChatRoll } from "../../morelord-core/scripts/services/chat-roll-requests.js";
 import { ID, escapeHTML as e, summarize } from "./core.mjs";
@@ -104,8 +105,13 @@ function coreRequestHTML(req, requests) {
   return `<div class="mlgm-request">${card.slice(0, close)}${finalize}${card.slice(close)}</div>`;
 }
 export function requestHTML(req) {
+  if (req.kind === "delerium") return searchProgressHTML(req);
   const requests = core().chatRequests;
   return typeof requests?.html === "function" ? coreRequestHTML(req, requests) : legacyRequestHTML(req);
+}
+function searchProgressHTML(req) {
+  const pending = req.actorIds.filter(id => !req.completed?.includes(id));
+  return `<section class="ml-chat-card ml-stack" data-mlgm-search-record><h3>${e(requestTitle(req))}</h3><p>Arcana · DC ${req.dc}</p><dl class="ml-data-list">${req.actorIds.map(id => `<div><dt>${e(game.actors.get(id)?.name ?? "Missing character")}</dt><dd>${pending.includes(id) ? "Waiting for search check" : "Search check submitted"}</dd></div>`).join("")}</dl><button type="button" data-mlgm-search-progress>Open Search Progress</button></section>`;
 }
 function legacyRequestHTML(req) {
   const controls = id => req.kind === "delerium" ? `<select data-mlgm-search-skill aria-label="Search skill for ${e(game.actors.get(id)?.name)}">${req.searchSkills.map(s => `<option value="${e(s.id)}">${e(s.label)}</option>`).join("")}</select>${rollButton(id)}<button type="button" data-mlgm-actor="${e(id)}" data-mlgm-skill="decline">Decline search</button>` : rollButton(id);
@@ -263,9 +269,16 @@ export async function createRequest(config) {
     req.searchSession.messageMode = req.blind ? "blind" : "public";
     req.searchSkills = search.getSkillOptions().map(skill => ({...skill}));
     req.dc = req.searchSession.zone.dc;
+    const message = await ChatMessage.create({content:searchProgressHTML(req),whisper:gmWhisper(),blind:false,flags:{[ID]:{request:req}}},{messageMode:"gm"});
+    await openSearchParticipants(message);
+    if (globalThis.foundry?.applications?.api) await openSearchManager(message);
+    return message;
   }
   const cards = coreRollCards(core());
-  if (cards) return createCoreRequest(req, cards);
+  if (cards) {
+    const message = await createCoreRequest(req, cards);
+    return message;
+  }
   const content = req.kind === "hoard" ? await freshHoardContent(req) : requestHTML(req);
   const flags = {request: req};
   // The hoard card speaks as the character, like skill and save results, so the owner's dice are used.
@@ -319,6 +332,7 @@ export async function prepareRequestRoll(req, actor, skillId) {
     } finally { if (preventUpdate) Hooks.off("dnd5e.rollDeathSave", preventUpdate); }
   }
   if (req.kind === "delerium" && skillId === "decline") return null;
+  if (req.kind === "delerium" && !deleriumSearch().getSkillOptions().some(skill => skill.id === skillId)) throw new Error("Choose Arcana.");
   const roll = await rollNative(actor, req, skillId, {});
   if (!roll) throw new RollCancelled();
   return roll;
@@ -387,6 +401,10 @@ async function submitHoardRoll(message, actor) {
 async function prepareCoreRoll(entry, choice, {message}) {
   const req = validRequest(message), actor = game.actors.get(entry?.data?.actorId);
   if (!req || !actor) throw new Error("This request is no longer available.");
+  if (req.kind === "delerium" && globalThis.foundry?.applications?.api) {
+    await openSearchParticipant({requestId: message.id, actorId: actor.id}, {senderUserId: game.user.id});
+    return null;
+  }
   try {
     if (req.kind === "hoard") return {hoard: await prepareHoardRoll(message, req, actor)};
     const prepared = await prepareRequestRoll(req, actor, choice || undefined);
@@ -475,6 +493,60 @@ export async function rollRequest(requestId, actorId, skillId, prepared = null) 
   if (!acknowledgement?.accepted) throw new Error(acknowledgement?.reason ?? "The check could not be resolved.");
   return acknowledgement;
 }
+const searchWindows = new Map();
+async function openSearchParticipants(message) {
+  // No windows are rendered by non-browser API consumers.
+  if (!globalThis.foundry?.applications?.api) return;
+  const req = validRequest(message);
+  for (const actorId of req.actorIds) {
+    const target = core().users.activePlayerForActor(game.actors.get(actorId)) ?? authority(message);
+    if (target) await channel.executeAsUser("openSearch", {requestId: message.id, actorId}, target.id);
+  }
+}
+async function openSearchManager(message) {
+  const {SearchRollManagerApp} = await import('../../morelord-core/scripts/ui/search-roll-manager-app.js');
+  const id = `${ID}-search-progress-${message.id}`;
+  const existing = foundry.applications.instances?.get(id);
+  if (existing) return existing.render({force: true, focus: true});
+  return new SearchRollManagerApp({moduleId: ID, messageId: message.id,
+    read: () => {
+      const request = message.getFlag(ID, 'request');
+      return {...request.searchSession,
+        participants: Object.fromEntries(request.actorIds.filter(id => isComplete(message, id)).map(id => [id, {actorUuid: game.actors.get(id)?.uuid, status: 'submitted'}])),
+        status: request.cancelled ? 'cancelled' : request.actorIds.every(id => isComplete(message, id)) ? 'complete' : 'open'};
+    },
+    reopen: async actorUuid => {
+      const actorId = actorUuid.split('.').at(-1);
+      const target = core().users.activePlayerForActor(game.actors.get(actorId)) ?? game.user;
+      return channel.executeAsUser('openSearch', {requestId: message.id, actorId}, target.id);
+    },
+    cancel: () => cancelRequest(message.id),
+    finalize: async () => openSearchResults(await channel.executeAsUser('finalizeSearch', {requestId: message.id}, authority(message)?.id))
+  }).render({force: true});
+}
+async function openSearchParticipant({requestId, actorId}, execution) {
+  const message = game.messages.get(requestId), req = validRequest(message), actor = game.actors.get(actorId);
+  const sender = game.users.get(execution.senderUserId);
+  if (!sender?.isGM && !canRoll(message, actor, sender)) throw new Error("This character's search is assigned to another user.");
+  if (req?.kind !== "delerium" || !canRoll(message, actor) || isComplete(message, actorId)) return {opened:false};
+  const { DeleriumSearchPlayerApp } = await import("../../morelord-core/scripts/ui/delerium-search-player-app.js");
+  const key = actorId;
+  await searchWindows.get(key)?.close();
+  const app = new DeleriumSearchPlayerApp({moduleId: ID, submit: async (skillId, rollData) => {
+    if (!canRoll(message, actor)) throw new Error("This character's search is assigned to another user.");
+    const roll = rollData ? (typeof rollData === "string" ? Roll.fromJSON(rollData) : Roll.fromData(rollData)) : null;
+    await rollRequest(requestId, actorId, skillId, roll);
+    return {status:"submitted"};
+  }}, {...req.searchSession, messageId: message.id}, actor.uuid, {id: `morelord-game-master-delerium-search-player-${actorId}`});
+  searchWindows.set(key, app);
+  const close = app.close.bind(app);
+  app.close = async (...args) => {
+    try { return await close(...args); }
+    finally { if (searchWindows.get(key) === app) searchWindows.delete(key); }
+  };
+  await app.render({force:true});
+  return {opened:true};
+}
 export async function cancelRequest(requestId) {
   if (!game.user.isGM) throw Error("Only a GM can cancel requests.");
   const gm = authority(game.messages.get(requestId));
@@ -499,6 +571,7 @@ async function cancelPendingRequest({requestId}, {senderUserId}) {
     ? {entries:Object.fromEntries(Object.entries(card.entries).map(([key,entry])=>[key,{...entry,completed:true}]))}
     : {completed:true})};
   await message.update(changes);
+  if (request.kind === 'delerium') await channel.emit('closeSearch', {requestId}, {target: 'everyone'});
   return {accepted:true};
 }
 async function rollNative(actor, req, skillId, dialog) {
@@ -535,6 +608,7 @@ async function resolveRequest({requestId,actorId,skillId,roll:prepared,hoard}, e
   }
   if (req.kind === "hoard") return advanceHoard(message, req, actor, hoard ?? {});
   let roll, declined = false;
+  if (req.kind === "delerium" && skillId !== "decline" && !deleriumSearch().getSkillOptions().some(skill => skill.id === skillId)) return {accepted:false,reason:"Choose Arcana."};
   const supplied = prepared && !(req.kind === "delerium" && skillId === "decline");
   if (supplied) {
     roll = await materializeRoll(prepared, req.kind);
@@ -549,7 +623,6 @@ async function resolveRequest({requestId,actorId,skillId,roll:prepared,hoard}, e
   } else if (req.kind === "delerium") {
     if (skillId === "decline") declined = true;
     else {
-      if (!deleriumSearch().getSkillOptions().some(s => s.id === skillId)) return {accepted:false,reason:"Choose Arcana, Investigation, or Survival."};
       roll = await rollNative(actor, req, skillId, {configure:false});
     }
   } else roll = await rollNative(actor, req, skillId, {configure:false});
@@ -558,16 +631,12 @@ async function resolveRequest({requestId,actorId,skillId,roll:prepared,hoard}, e
     whisper:req.blind === false ? [] : game.users.filter(u => u.isGM).map(u => u.id),
     flags:{[ID]:{result:{requestId,actorId,skillId:skillId ?? req.skill ?? null,declined}}}}, {messageMode:req.blind === false ? "public" : "blind"});
   await message.setFlag(ID,"request",{...req,completed:[...new Set([...(req.completed ?? []),actorId])]});
+  if (req.kind === "delerium") await message.update({content:searchProgressHTML(message.getFlag(ID,"request"))});
   scheduleRequestOutcomes(message);
   // No result, outcome, or Roll object crosses back to the requesting player.
   return {accepted:true};
 }
 
-function searchSummary(session) {
-  const participants = Object.values(session.participants);
-  const rows = participants.map(p => `<tr><td>${e(game.actors.get(p.actorUuid?.split('.').at(-1))?.name ?? "Missing character")}</td><td>${p.total ?? "—"}</td><td>${p.status === "declined" ? "Declined" : p.status === "succeeded" ? "Pass" : "Fail"}</td></tr>`).join("");
-  return `<section class="ml-chat-card ml-stack"><h3>Delerium Search · ${e(session.zone.name)}</h3><p>DC ${session.zone.dc}</p><table><thead><tr><th>Character</th><th>Roll</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table><p>${session.successes} successes · ${session.failures} failures</p><p>${session.randomEncounter ? "Random encounter required." : "No random encounter triggered."}</p><p>${session.rewards.map(r => `${e(r.formula)} ${e(r.name)}`).join("<br>") || "No delerium found."}</p>${session.randomEncounter ? '<button type="button" data-mlgm-open-encounters>Open Encounters</button>' : ""}${session.result ? `<p>Awarded to ${e(session.result.recipientName)}.</p>` : session.rewards.length ? '<button type="button" data-mlgm-search-results>Roll for Delerium</button>' : ""}</section>`;
-}
 async function finalizeSearch(requestId) {
   const existing = game.messages.find(m => m.author?.isGM && m.getFlag(ID,"search")?.requestId === requestId);
   if (existing) return existing.id;
@@ -641,7 +710,26 @@ export function registerRequestRenderers() {
         await configureEncounter();
       } catch(error) {ui.notifications.error(error.message);}
     });
-    html.querySelector("[data-mlgm-search-results]")?.addEventListener("click",() => openSearchResults(message.id).catch(error => ui.notifications.error(error.message)));
+    if (message.getFlag(ID, "search")) {
+      const resultsButton = html.querySelector("[data-mlgm-search-results], [data-ml-core-delerium-results]");
+      if (!game.user.isGM) resultsButton?.remove();
+      else resultsButton?.addEventListener("click",() => openSearchResults(message.id).catch(error => ui.notifications.error(error.message)));
+    }
+    if (validRequest(message)?.kind === "delerium") {
+      if (!game.user.isGM) { html.hidden = true; return; }
+      const old = html.querySelector('.ml-core-roll-request, .mlgm-request');
+      html.querySelector('[data-mlgm-search-progress]')?.addEventListener('click', () => openSearchManager(message).catch(error => ui.notifications.error(error.message)));
+      if (old) old.outerHTML = searchProgressHTML(validRequest(message));
+      html.querySelectorAll('[data-mlgm-search-open]').forEach(button => button.addEventListener('click', async () => {
+        try { const actorId = button.dataset.mlgmSearchOpen; const target = core().users.activePlayerForActor(game.actors.get(actorId)) ?? game.user; await channel.executeAsUser("openSearch",{requestId:message.id,actorId},target.id); }
+        catch (error) { ui.notifications.error(error.message); }
+      }));
+      html.querySelector('[data-mlgm-finalize]')?.addEventListener('click', async () => {
+        try { await openSearchResults(await channel.executeAsUser('finalizeSearch',{requestId:message.id},authority(message)?.id)); }
+        catch (error) { ui.notifications.error(error.message); }
+      });
+      return;
+    }
     if (!validRequest(message) || validRequest(message).kind === "hoard" || message.getFlag(ID, "hoard")) return;
     if (isCoreCard(message)) return decorateCoreRequest(message, html);
     const card = html.querySelector('.mlgm-request');
@@ -660,6 +748,10 @@ export function registerRequestRenderers() {
       btn.addEventListener("click",async () => {
         const skill = btn.hasAttribute("data-ml-roll-decline") ? "decline" : btn.dataset.mlgmSkill ?? btn.closest('.ml-card')?.querySelector('[data-mlgm-search-skill], [data-ml-roll-choice]')?.value;
         try {
+          if (validRequest(message)?.kind === "delerium" && globalThis.foundry?.applications?.api) {
+            await openSearchParticipant({requestId: message.id, actorId: actor.id}, {senderUserId: game.user.id});
+            return;
+          }
           await submitChatRoll(message,actor.id,btn.closest(".ml-card"), async () => {
             const prepared = await prepareRequestRoll(validRequest(message), actor, skill);
             return rollRequest(message.id, actor.id, skill, prepared);
@@ -678,7 +770,10 @@ export function initializeRequests() {
   // Existing pending requests should also remain accessible after a player joins.
   if (game.user.isGM) for (const message of game.messages) {
     const req=validRequest(message);
-    if (req && !(req.kind === "hoard" && req.private) && authority(message)?.id===game.user.id && (message.blind || message.whisper?.length) && req.actorIds.some(id=>!req.completed?.includes(id)))
+    if (req?.kind === "delerium" && authority(message)?.id === game.user.id) {
+      message.update({content:searchProgressHTML(req),whisper:gmWhisper(),blind:false,...(isCoreCard(message) ? {[`flags.${CORE_ID}.-=rollRequest`]:null} : {})}).catch(error=>ui.notifications.warn(error.message));
+    }
+    if (req && req.kind !== "delerium" && !(req.kind === "hoard" && req.private) && authority(message)?.id===game.user.id && (message.blind || message.whisper?.length) && req.actorIds.some(id=>!req.completed?.includes(id)))
       message.update({whisper:[],blind:false}).catch(error=>ui.notifications.warn(error.message));
     if (req && authority(message)?.id === game.user.id && requestResults(message).length) {
       const missingSummary = ["skill", "foraging"].includes(req.kind) && resultsFor(message).complete
@@ -690,6 +785,11 @@ export function initializeRequests() {
     }
   }
   // One GM-side queue also prevents overlapping death-save hooks and actor updates.
+  channel.on("openSearch", openSearchParticipant);
+  channel.on('closeSearch', async ({requestId}, execution) => {
+    if (!game.users.get(execution.senderUserId)?.isGM) throw Error('Only a GM can close search windows.');
+    for (const app of [...searchWindows.values()]) if (app.session?.messageId === requestId) await app.close();
+  });
   channel.on("roll",resolveRequest,{serialize:`${ID}.rolls`});
   channel.on("cancel",cancelPendingRequest,{serialize:`${ID}.rolls`});
   channel.on("placeHoardItem", async ({actorId, itemData}) => {
