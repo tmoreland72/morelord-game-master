@@ -108,7 +108,7 @@ An unavailable remembered Death Save character offers **Open Roll Requests** and
 | **Name** | Required, 1–120 characters. |
 | **GM Notes** | Optional text, up to 20,000 characters. |
 | **Assigned Scene** | Drop a Foundry Scene into **Drop a Scene here**. Click its card to inspect it; **Remove Scene** clears the assignment. |
-| **Encounter** | **No Generated Encounter** by default. **Saved Encounter**, **Random Encounter**, and **Drakkenheim Encounter** require Morelord Encounters. **Drakkenheim Encounter** appears with Champion access and both official modules (`drakkenheim-core` and `drakkenheim-monsters`) active, with the tables and monsters allowed in Configure Sources. |
+| **Encounter** | **No Generated Encounter** by default. **Saved Encounter**, **Random Encounter**, and **Drakkenheim Encounter** require Morelord Encounters. **Drakkenheim Encounter** appears with Morelord Encounters 0.6.1 or newer, Champion access and both official modules (`drakkenheim-core` and `drakkenheim-monsters`) active, with the tables and monsters allowed in Configure Sources. |
 | **Drakkenheim Location** | Select a published location table. The first available table is selected by default. Each **Play** rolls a fresh encounter there and opens the roster for placement. Difficulty and Encounter Type do not apply. If a saved location becomes unavailable, restore access or edit the Scene to choose a replacement before playing. |
 | **Saved Encounter** | Choose one saved encounter when Encounter is **Saved Encounter**. Play opens its generated roster for placement. |
 | **Difficulty** | **Easy**, **Standard** (default), **Hard**, or **Deadly**, matching the Encounters random encounter selector. |
