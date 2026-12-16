@@ -128,7 +128,7 @@ Core (66), Craftworks (67), and Game Master (19) automated tests pass, together 
 
 ## GitHub installation and releases
 
-Install using https://raw.githubusercontent.com/tmoreland72/morelord-game-master/main/module.json in Foundry Setup. That manifest URL stays on `main` and keeps resolving to the latest `module.json`. Morelord Core 0.11.0 or newer is required for shared UI controls, sortable reordering, combat services, Delerium Search, currency, roll-request cards, and Treasure Hoard.
+Install using https://raw.githubusercontent.com/tmoreland72/morelord-game-master/main/module.json in Foundry Setup. That manifest URL stays on `main` and keeps resolving to the latest `module.json`. Morelord Core 0.11.1 or newer is required for shared UI controls, sortable reordering, combat services, Delerium Search, currency, roll-request cards, and Treasure Hoard.
 
 Releases use the shared `release.ps1` workflow. Project values live in `release.config.json`. Copy `.env.example` to `.env` and set `RELEASE_PUBLISH_TOKEN` and `FOUNDRY_RELEASE_TOKEN`. From a clean `master` that matches origin, validate and then publish:
 

@@ -1,3 +1,4 @@
+import {journalKey, journalLabel, openJournal, referenceUuid} from './scene-journals.mjs';
 import {actionCardHTML, iconizeActionButtons} from '../../morelord-core/scripts/ui/action-card.js';
 import {ID, escapeHTML as e} from './core.mjs';
 import {changeSituation, SITUATION_COINS, situationItemRewards} from './situations.mjs';
@@ -17,9 +18,10 @@ export class SituationsApp extends HandlebarsApplicationMixin(ApplicationV2) {
   async _prepareContext(){
     await foundry.applications.handlebars.loadTemplates(['modules/morelord-core/templates/components/cart-item-line.hbs','modules/morelord-core/templates/components/quantity-controls.hbs']);
     const cards=async(key,type,icon)=> (await Promise.all(this.draft[key].map(async uuid=>{
-      const document=core().sources.isUuidAllowed(uuid)?await fromUuid(uuid):null;
+      const document=core().sources.isUuidAllowed(referenceUuid(uuid))?await fromUuid(referenceUuid(uuid)):null;
+      const label=journalLabel(document,uuid);
       const footer=key==='macros'?`<label class="ml-check"><input type="checkbox" name="startOnPlay" value="${e(uuid)}" ${(this.draft.startOnPlay??[]).includes(uuid)?'checked':''}><span>Start on Play</span></label>`:'';
-      return actionCardHTML({layout:'compact',shape:'square',label:document?.name??'Unavailable document',type,action:'open-reference',id:uuid,icon,footer,controls:`<button type="button" class="ml-icon-button" data-variant="flat" data-action="remove" data-field="${key}" data-uuid="${e(uuid)}" aria-label="Remove ${e(document?.name??type)}" title="Remove ${e(document?.name??type)}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>`});
+      return actionCardHTML({layout:'compact',shape:'square',label,type,action:'open-reference',id:uuid,icon,footer,controls:`<button type="button" class="ml-icon-button" data-variant="flat" data-action="remove" data-field="${key}" data-uuid="${e(uuid)}" aria-label="Remove ${e(label)}" title="Remove ${e(label)}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>`});
     }))).join('');
     const choices=kind=>{const entries=game.modules.get(ID).api.sounds.list(kind);if(this.draft[kind]&&!entries.some(entry=>entry.id===this.draft[kind]))entries.push({id:this.draft[kind],name:'Unavailable saved sound'});return entries.map(entry=>({...entry,selected:entry.id===this.draft[kind]}));};
     const items=await Promise.all(situationItemRewards(this.draft).map(async entry=>{const item=core().sources.isUuidAllowed(entry.uuid)?await fromUuid(entry.uuid):null;return {...entry,name:item?.name??'Unavailable item',img:item?.img??'icons/svg/item-bag.svg',stockKey:entry.uuid};}));
@@ -45,7 +47,7 @@ export class SituationsApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if(scenePlaceholder){const document=core().sources.isUuidAllowed(this.draft.scene)?await fromUuid(this.draft.scene):null;scenePlaceholder.replaceWith(core().ui.createDocumentReferenceButton({name:document?.name??'Unavailable Scene',layout:'dropzone',removeLabel:'Remove Scene',thumbnail:document?.thumb??'',onClick:()=>document?.sheet.render({force:true,...core().ui.hostWindowOptions(this.element)}),onRemove:()=>SituationsApp.remove.call(this,null,{dataset:{field:'scene'}})}));}
     for(const placeholder of this.element.querySelectorAll('[data-document-drop]')){
       const key=placeholder.dataset.documentDrop;
-      const zone=core().ui.createDocumentDropZone({label:placeholder.dataset.label,documentName:{scene:'Scene',journals:'JournalEntry',macros:'Macro'}[key],content:placeholder.firstElementChild,onDrop:async document=>{if(this.busy)return;this.capture();this.draft[key]=key==='scene'?document.uuid:[...new Set([...this.draft[key],document.uuid])];await this.refresh();}});
+      const zone=core().ui.createDocumentDropZone({label:placeholder.dataset.label,documentName:{scene:'Scene',journals:['JournalEntry','JournalEntryPage'],macros:'Macro'}[key],content:placeholder.firstElementChild,onDrop:async (document,data)=>{if(this.busy)return;this.capture();this.draft[key]=key==='scene'?document.uuid:[...new Set([...this.draft[key],key==='journals'?journalKey(document,data):document.uuid])];await this.refresh();}});
       zone.dataset.tone='accent';placeholder.replaceWith(zone);
     }
     this.element.querySelector('[name="encounterMode"]')?.addEventListener('change',()=>{this.capture();void this.refresh();});
@@ -57,6 +59,6 @@ export class SituationsApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static async choose(){if(this.busy)return;this.capture();return core().ui.openItemCatalogPicker({sourceElement:this.element,quantityMode:true,selected:situationItemRewards(this.draft),onConfirm:async selected=>{this.capture();this.draft.itemRewards=selected.map(({uuid,quantity})=>({uuid,quantity}));this.draft.items=selected.map(entry=>entry.uuid);await this.refresh();}});}
   static async rewardQuantity(event,target){if(this.busy)return;this.capture();const uuid=target.dataset.stockKey,delta=Number(target.dataset.delta);this.draft.itemRewards=this.draft.itemRewards.flatMap(entry=>{if(entry.uuid!==uuid)return[entry];const quantity=delta===0?0:entry.quantity+delta;return !Number.isSafeInteger(quantity)||quantity>999999?[entry]:quantity>0?[{...entry,quantity}]:[];});this.draft.items=this.draft.itemRewards.map(entry=>entry.uuid);await this.refresh();}
   static remove(event,target){if(this.busy)return;this.capture();const key=target.dataset.field;if(key==='scene')this.draft.scene='';else if(['journals','macros'].includes(key))this.draft[key]=this.draft[key].filter(uuid=>uuid!==target.dataset.uuid);return this.refresh();}
-  static async openReference(event,target){const uuid=target.dataset.id;if(!core().sources.isUuidAllowed(uuid))return;const document=await fromUuid(uuid);if(document){if(document.documentName==='Item')return core().ui.openItemPreview(document,core().ui.hostWindowOptions(this.element));await document.sheet.render({force:true,...core().ui.hostWindowOptions(this.element)});document.sheet.bringToFront?.();}}
+  static async openReference(event,target){const uuid=target.dataset.id;if(this.draft.journals.includes(uuid))return openJournal(uuid,core().ui.hostWindowOptions(this.element));if(!core().sources.isUuidAllowed(uuid))return;const document=await fromUuid(uuid);if(document){if(document.documentName==='Item')return core().ui.openItemPreview(document,core().ui.hostWindowOptions(this.element));await document.sheet.render({force:true,...core().ui.hostWindowOptions(this.element)});document.sheet.bringToFront?.();}}
   static cancel(){if(!this.busy)return this.close();}
 }

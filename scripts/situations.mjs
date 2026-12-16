@@ -1,3 +1,4 @@
+import {resolveJournal, openJournal} from './scene-journals.mjs';
 import {ID} from './core.mjs';
 import {waitForSceneReady} from '../../morelord-core/scripts/services/scene-ready.js';
 export const SITUATIONS = 'situations';
@@ -32,10 +33,10 @@ export function normalizeSituation(raw) {
       return [key, amount];
     }));
   }
-  const list = value => [...new Set(Array.isArray(value) ? value.filter(entry => typeof entry === 'string' && entry.length < 256) : [])];
+  const list = (value, limit = 256) => [...new Set(Array.isArray(value) ? value.filter(entry => typeof entry === 'string' && entry.length < limit) : [])];
   const itemRewards=situationItemRewards(raw);
   return {id: String(raw.id ?? ''), name, notes: String(raw.notes ?? '').slice(0, 20000), scene: String(raw.scene ?? ''), music: String(raw.music ?? ''), ambience: String(raw.ambience ?? ''),
-    journals: list(raw.journals), macros: list(raw.macros), startOnPlay: list(raw.startOnPlay).filter(uuid => list(raw.macros).includes(uuid)),
+    journals: list(raw.journals, 2048), macros: list(raw.macros), startOnPlay: list(raw.startOnPlay).filter(uuid => list(raw.macros).includes(uuid)),
     encounterMode:['none','saved','random'].includes(raw.encounterMode)?raw.encounterMode:(raw.encounterId?'saved':'none'),encounterDifficulty:['easy','medium','hard','deadly'].includes(raw.encounterDifficulty)?raw.encounterDifficulty:'medium',encounterType:['pack','boss','boss-minions','horde','elite','random'].includes(raw.encounterType)?raw.encounterType:'random',encounterId: String(raw.encounterId ?? ''), autoStartCombat:raw.autoStartCombat===true, combat:raw.autoStartCombat===true, items: itemRewards.map(entry=>entry.uuid), itemRewards, coinMode:raw.coinMode==='party'?'party':'split',rewardPartyUuid:String(raw.rewardPartyUuid??''), gold, coins, xp};
 }
 
@@ -121,7 +122,7 @@ export async function playSceneAssets(row) {
   const isCombat = row.autoStartCombat===true;
   const scene = row.scene ? await assigned(row.scene, 'Scene') : isCombat ? canvas.scene : null;
   if (isCombat && !scene) throw Error('View or assign a Foundry Scene before starting combat.');
-  const journals = await Promise.all((row.journals ?? []).map(uuid => assigned(uuid, 'JournalEntry')));
+  const journals = await Promise.all((row.journals ?? []).map(resolveJournal));
   const macros = await Promise.all((row.startOnPlay ?? []).filter(uuid => row.macros.includes(uuid)).map(uuid => assigned(uuid, 'Macro')));
   if (macros.some(macro => !macro.canExecute)) throw Error('An automatic macro cannot be executed.');
   const sounds = game.modules.get(ID).api.sounds;
@@ -135,7 +136,7 @@ export async function playSceneAssets(row) {
   }
   if (scene) {await scene.activate(); await scene.view(); await waitForSceneReady(scene);}
   await sounds.stopAll();
-  for (const journal of journals) await journal.sheet.render({force: true, focus: true});
+  for (const journal of journals) await journal.open();
   for (const kind of ['music', 'ambience']) if (row[kind]) await sounds.play(row[kind], kind);
   let combat;
   if (isCombat) {
@@ -171,13 +172,13 @@ export async function runSituationAction(row, action, uuid) {
     return game.modules.get(ID).api.sounds.play(uuid, action);
   }
   const allowed = action === 'scene' ? [row.scene] : action === 'journal' ? row.journals : action === 'macro' ? row.macros : [];
-  if (!uuid || !allowed.includes(uuid) || !core().sources.isUuidAllowed(uuid)) throw Error('This assigned document is unavailable or excluded by Configure Sources.');
+  if (!uuid || !allowed.includes(uuid) || (action !== 'journal' && !core().sources.isUuidAllowed(uuid))) throw Error('This assigned document is unavailable or excluded by Configure Sources.');
+  if (action === 'journal') return openJournal(uuid);
   const document = await fromUuid(uuid);
-  const type = {scene: 'Scene', journal: 'JournalEntry', macro: 'Macro'}[action];
+  const type = {scene: 'Scene', macro: 'Macro'}[action];
   if (document?.documentName !== type) throw Error('The assigned document is no longer available.');
   if (action === 'scene') return document.activate();
-  if (action === 'macro') return document.execute();
-  return document.sheet.render(true);
+  return document.execute();
 }
 
 export function situationCoins(row) {

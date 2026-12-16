@@ -14,7 +14,7 @@ Morelord Game Master is free. Every DM needs a screen. This one lives inside Fou
 
 ## Setup
 
-Requires Foundry VTT v14 or newer, the D&D 5e system 6.0 or newer, and Morelord Core 0.11.0 or newer. Enable Core and Game Master in your world. Delerium Search also needs one of `drakkenheim-core`, `drakkenheim-monsters`, or `drakkenheim-scgd` active.
+Requires Foundry VTT v14 or newer, the D&D 5e system 6.0 or newer, and Morelord Core 0.11.1 or newer. Enable Core and Game Master in your world. Delerium Search also needs one of `drakkenheim-core`, `drakkenheim-monsters`, or `drakkenheim-scgd` active.
 
 As a GM, click the **Game Master** handle at the bottom of the screen, or press **Alt+G**. You can change the shortcut in Foundry's keybinding settings. The screen opens as a tray above the canvas and ordinary Foundry windows, with dialogs above the tray, so you can keep working while it is open.
 
@@ -113,7 +113,7 @@ An unavailable remembered Death Save character offers **Open Roll Requests** and
 | **Difficulty** | **Easy**, **Standard** (default), **Hard**, or **Deadly**, matching the Encounters random encounter selector. |
 | **Encounter Type** | **Pack Skirmish**, **Boss Battle**, **Boss and Minions**, **The Horde**, **Elite Team / Mirror Team**, or **Random** (default). Random Encounter uses Encounters' current default monster sources and the selected player characters. |
 | **Auto Start Combat** | At the top of Encounters, with a short explanation. Off by default. Play creates a combat with all pre-existing character and NPC tokens on the assigned or currently viewed scene and rolls NPC initiative. Players roll their character initiative. The GM places remaining PCs and NPCs and starts round one manually. This toggle works with every Encounter option. |
-| **Journal Entries** | Drop Journal Entries into the drop area. Square cards open the entries, and flat remove buttons clear assignments. |
+| **Journal Entries** | Drag a whole entry from the Journal directory, or drag a page or section heading from an open journal’s table of contents. Click a card to open that location. **Play** opens assignments in order, so the last location for each journal stays visible. If a heading changes, the link opens the page. Remove the card with **×** and drag the new heading to retarget it. |
 | **Macros** | Drop Macros into the drop area. Square cards open the macros, and flat remove buttons clear assignments. **Start on Play** is off by default for each macro. |
 | **Sound: Playlists**, **Ambience** | Saved presets from Sound, each defaulting to **None**. These selectors share one row and fit their selected values. |
 | **XP** | A non-negative whole number, default **0**, split among the characters selected in Player Settings when rewards are awarded. |

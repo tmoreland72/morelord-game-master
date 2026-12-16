@@ -1,3 +1,4 @@
+import {journalLabel, referenceUuid} from './scene-journals.mjs';
 import {iconButtonHTML, actionCardHTML, itemRewardCardHTML} from '../../morelord-core/scripts/ui/action-card.js';
 import {favoriteButton, isFavorite} from './favorites.mjs';
 import {ID, escapeHTML as e} from './core.mjs';
@@ -29,8 +30,8 @@ export function situationControls(row) {
     actions.push(runButton(row, kind, row[kind], sound?.name ?? 'Unavailable preset', sound));
   }
   for (const [kind, values] of [['journal', row.journals], ['macro', row.macros]]) for (const uuid of values) {
-    const document = documentFor(uuid);
-    actions.push(runButton(row, kind, uuid, document?.name ?? 'Unavailable document', document));
+    const document = documentFor(referenceUuid(uuid));
+    actions.push(runButton(row, kind, uuid, journalLabel(document,uuid), document));
   }
   const coins=situationCoins(row),award=row.awards?.[0],recipients=rewardRecipients();
   const rewardItems=situationItemRewards(row),hasCoins=Object.values(coins).some(amount=>amount>0);

@@ -1479,4 +1479,4 @@ async function settings() {
 }
 
 Hooks.on("morelordCoreConfigureSourcesChanged", () => refreshTray(["situations", "favorites"]));
-for (const type of ["Scene", "JournalEntry", "Macro", "Item", "Actor"]) for (const action of ["create", "update", "delete"]) Hooks.on(`${action}${type}`, () => refreshTray(["situations", "favorites"]));
+for (const type of ["Scene", "JournalEntry", "JournalEntryPage", "Macro", "Item", "Actor"]) for (const action of ["create", "update", "delete"]) Hooks.on(`${action}${type}`, () => refreshTray(["situations", "favorites"]));
