@@ -26,14 +26,26 @@ export class SituationsApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const choices=kind=>{const entries=game.modules.get(ID).api.sounds.list(kind);if(this.draft[kind]&&!entries.some(entry=>entry.id===this.draft[kind]))entries.push({id:this.draft[kind],name:'Unavailable saved sound'});return entries.map(entry=>({...entry,selected:entry.id===this.draft[kind]}));};
     const items=await Promise.all(situationItemRewards(this.draft).map(async entry=>{const item=core().sources.isUuidAllowed(entry.uuid)?await fromUuid(entry.uuid):null;return {...entry,name:item?.name??'Unavailable item',img:item?.img??'icons/svg/item-bag.svg',stockKey:entry.uuid};}));
     const encounterMode=this.draft.encounterMode??(this.draft.encounterId?'saved':'none');
-    const encounterApi=game.modules.get('morelord-encounters')?.api;
+    const encounters=game.modules.get('morelord-encounters');
+    const encounterApi=encounters?.active ? encounters.api : null;
     const generation=await encounterApi?.sceneEncounterOptions?.()??{difficulties:[{id:'easy',name:'Easy'},{id:'medium',name:'Standard'},{id:'hard',name:'Hard'},{id:'deadly',name:'Deadly'}],types:[{id:'random',name:'Random'}]};
-    return {noEncounter:encounterMode==='none',savedEncounter:encounterMode==='saved',randomEncounter:encounterMode==='random',difficultyOptions:generation.difficulties.map(option=>({...option,selected:option.id===(this.draft.encounterDifficulty??'medium')})),encounterTypes:generation.types.map(option=>({...option,selected:option.id===(this.draft.encounterType??'random')})),draft:this.draft,title:this.original?'Edit Scene':'New Scene',musicOptions:choices('music'),ambienceOptions:choices('ambience'),journalCards:await cards('journals','Journal','fa-solid fa-book-open'),macroCards:await cards('macros','Macro','fa-solid fa-code'),items,encounterOptions:await this.encounterChoices(),
+    const drakkenheimEncounter=encounterMode==='drakkenheim';
+    const locations=generation.drakkenheimTables??[];
+    const selected=this.draft.drakkenheimTableId || locations[0]?.id;
+    const drakkenheimTables=locations.map(table=>({
+      id:table.id,
+      name:locations.some(other=>other.id!==table.id && other.label===table.label) ? table.name : table.label,
+      selected:table.id===selected
+    }));
+    if(drakkenheimEncounter && !locations.some(table=>table.id===selected) && (selected || !locations.length)){
+      drakkenheimTables.unshift({id:selected??'',name:'Unavailable Drakkenheim location',selected:true});
+    }
+    return {drakkenheimEncounter,showDrakkenheim:drakkenheimEncounter||locations.length>0,drakkenheimTables,noEncounter:encounterMode==='none',savedEncounter:encounterMode==='saved',randomEncounter:encounterMode==='random',difficultyOptions:generation.difficulties.map(option=>({...option,selected:option.id===(this.draft.encounterDifficulty??'medium')})),encounterTypes:generation.types.map(option=>({...option,selected:option.id===(this.draft.encounterType??'random')})),draft:this.draft,title:this.original?'Edit Scene':'New Scene',musicOptions:choices('music'),ambienceOptions:choices('ambience'),journalCards:await cards('journals','Journal','fa-solid fa-book-open'),macroCards:await cards('macros','Macro','fa-solid fa-code'),items,encounterOptions:await this.encounterChoices(),
       xpField:core().ui.numberControl({name:'xp',label:'XP',value:this.draft.xp,min:0,max:Number.MAX_SAFE_INTEGER,layout:'stacked'}),
       rewardFields:[['pp','Platinum'],['gp','Gold'],['ep','Electrum'],['sp','Silver'],['cp','Copper']].map(([key,label])=>`<div class="ml-field-auto">${core().ui.numberControl({name:key,label,value:this.draft.coins[key]??0,min:0,max:Number.MAX_SAFE_INTEGER,layout:'stacked'})}</div>`).join('')};
   }
   capture(){
-    for(const key of ['name','notes','music','ambience','xp','encounterDifficulty','encounterType'])this.draft[key]=this.element.querySelector(`[name="${key}"]`)?.value??this.draft[key];
+    for(const key of ['name','notes','music','ambience','xp','drakkenheimTableId','encounterDifficulty','encounterType'])this.draft[key]=this.element.querySelector(`[name="${key}"]`)?.value??this.draft[key];
     this.draft.gold=0;this.draft.encounterId=this.element.querySelector('[name="encounterId"]')?.value??this.draft.encounterId;this.draft.encounterMode=this.element.querySelector('[name="encounterMode"]')?.value??'none';this.draft.combat=Boolean(this.draft.encounterId);this.draft.autoStartCombat=this.element.querySelector('[name="autoStartCombat"]')?.checked===true;
     this.draft.startOnPlay=[...this.element.querySelectorAll('[name="startOnPlay"]:checked')].map(input=>input.value);
     this.draft.coins=Object.fromEntries(SITUATION_COINS.map(key=>[key,Number(this.element.querySelector(`[name="${key}"]`).value)]));

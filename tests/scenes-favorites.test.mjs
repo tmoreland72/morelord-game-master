@@ -52,3 +52,30 @@ test('Favorites are GM-authorized and world-shared; bulk preset updates preserve
   const second=saveBulkPreset(first,{id:'two',name:'Award XP',config:{kind:'xp',operation:'split',amount:200}});
   assert.equal(second.length,1);assert.equal(second[0].id,'one');assert.equal(second[0].config.amount,200);
 });
+
+test('Scenes roll the saved Drakkenheim location on each Play and stop before changing sound if unavailable', async () => {
+  const calls=[];
+  const saved=normalizeSituation({name:'City',encounterMode:'drakkenheim',drakkenheimTableId:'sewers'});
+  const switched=normalizeSituation({...saved,encounterMode:'random'});
+  const row=normalizeSituation({...JSON.parse(JSON.stringify(switched)),encounterMode:'drakkenheim'});
+  assert.equal(row.drakkenheimTableId,'sewers');
+  const api={
+    prepareSceneEncounter:async request=>{
+      assert.equal(request.mode,'drakkenheim');
+      assert.equal(request.drakkenheimTableId,'sewers');
+      return {name:'Sewers'};
+    },
+    openSceneEncounter:async encounter=>calls.push(encounter.name)
+  };
+  globalThis.game={user:{isGM:true},modules:new Map([
+    ['morelord-encounters',{active:true,api}],
+    ['morelord-game-master',{api:{sounds:{stopAll:async()=>calls.push('stop')}}}]
+  ])};
+  try {
+    await playSceneAssets(row);
+    await playSceneAssets(row);
+    api.prepareSceneEncounter=async()=>{throw Error('Unavailable location');};
+    await assert.rejects(playSceneAssets(row),/Unavailable location/);
+    assert.deepEqual(calls,['stop','Sewers','stop','Sewers']);
+  } finally {delete globalThis.game;}
+});

@@ -54,6 +54,21 @@ export const scenesFavoritesCheck = {id:'game-master.scenes-play-favorites-and-t
     const choices=await game.modules.get('morelord-encounters').api.sceneEncounterOptions();
     assert([...difficulty.options].map(option=>option.textContent).join('|')===choices.difficulties.map(option=>option.name).join('|'),'Scene difficulty must match the Encounters builder choices.');
     assert([...difficulty.options].map(option=>option.textContent).join('|')==='Easy|Standard|Hard|Deadly','All current Encounters difficulty choices must be available.');
+    const locations=choices.drakkenheimTables??[];
+    const drakkenheimOption=sceneEditor.element.querySelector('[name="encounterMode"] option[value="drakkenheim"]');
+    assert(Boolean(drakkenheimOption)===Boolean(locations.length),'Only offer Drakkenheim when published tables are available.');
+    if(locations.length){
+      const selector=sceneEditor.element.querySelector('[name="encounterMode"]');
+      selector.value='drakkenheim';
+      selector.dispatchEvent(new Event('change',{bubbles:true}));
+      const location=await until(()=>sceneEditor.element.querySelector('[name="drakkenheimTableId"]'),'Drakkenheim Location did not appear.');
+      assert(location.value===locations[0].id&&!sceneEditor.element.querySelector('[name="encounterDifficulty"]'),'Select the first published location and hide random difficulty.');
+      location.value=locations.at(-1).id;
+      sceneEditor.capture();
+      assert(sceneEditor.draft.drakkenheimTableId===location.value,'Preserve the selected Drakkenheim location.');
+      await sceneEditor.refresh();
+      assert(sceneEditor.element.querySelector('[name="drakkenheimTableId"]').value===locations.at(-1).id,'Rerender must retain the selected location.');
+    }
     sceneEditor.element.querySelector('[name="encounterMode"]').value='saved';sceneEditor.element.querySelector('[name="encounterMode"]').dispatchEvent(new Event('change',{bubbles:true}));
     await until(()=>sceneEditor.element.querySelector('[name="encounterId"]'),'Saved encounter selector did not return.');
     assert(!sceneEditor.element.querySelector('[data-action="documentation"]'),'Child editors omit Documentation.');

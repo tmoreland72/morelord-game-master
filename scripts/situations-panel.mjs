@@ -60,7 +60,7 @@ export function mountSituations(root) {
     body.innerHTML = situationControls(row);
     const encounter = (row.encounterMode??(row.encounterId?'saved':'none'))==='saved' && row.encounterId ? game.journal.get(row.encounterId) : null;
     const encounterName = encounter?.getFlag('morelord-encounters', 'savedEncounter')?.name ?? encounter?.name ?? 'Unavailable saved encounter';
-    const section = core().ui.createCollapsibleSection({key: `game-master.situation.${row.id}`, title: row.name, description: (row.encounterMode??(row.encounterId?'saved':'none'))==='saved' ? `Encounter: ${encounterName}` : row.encounterMode==='random' ? `Random Encounter · ${row.encounterType??'random'}` : '', compact: true, iconPosition:'start', content: [body]});
+    const section = core().ui.createCollapsibleSection({key: `game-master.situation.${row.id}`, title: row.name, description: (row.encounterMode??(row.encounterId?'saved':'none'))==='saved' ? `Encounter: ${encounterName}` : row.encounterMode==='drakkenheim' ? 'Drakkenheim Encounter' : row.encounterMode==='random' ? `Random Encounter · ${row.encounterType??'random'}` : '', compact: true, iconPosition:'start', content: [body]});
     section.dataset.mlSectionDefault = 'closed'; section.dataset.situationId = row.id;
     const actions = document.createElement('div'); actions.className = 'ml-actions';
     actions.innerHTML = [['play','Play','fa-play'],['edit','Edit','fa-pen'],['delete','Delete','fa-trash']].map(([action,label,icon]) => iconButtonHTML({action:`situation-${action}`,id:row.id,label:`${label} ${row.name}`,icon:`fa-solid ${icon}`})).join('') + favoriteButton(`scene:${row.id}`,row.name);

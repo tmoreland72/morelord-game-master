@@ -37,7 +37,8 @@ export function normalizeSituation(raw) {
   const itemRewards=situationItemRewards(raw);
   return {id: String(raw.id ?? ''), name, notes: String(raw.notes ?? '').slice(0, 20000), scene: String(raw.scene ?? ''), music: String(raw.music ?? ''), ambience: String(raw.ambience ?? ''),
     journals: list(raw.journals, 2048), macros: list(raw.macros), startOnPlay: list(raw.startOnPlay).filter(uuid => list(raw.macros).includes(uuid)),
-    encounterMode:['none','saved','random'].includes(raw.encounterMode)?raw.encounterMode:(raw.encounterId?'saved':'none'),encounterDifficulty:['easy','medium','hard','deadly'].includes(raw.encounterDifficulty)?raw.encounterDifficulty:'medium',encounterType:['pack','boss','boss-minions','horde','elite','random'].includes(raw.encounterType)?raw.encounterType:'random',encounterId: String(raw.encounterId ?? ''), autoStartCombat:raw.autoStartCombat===true, combat:raw.autoStartCombat===true, items: itemRewards.map(entry=>entry.uuid), itemRewards, coinMode:raw.coinMode==='party'?'party':'split',rewardPartyUuid:String(raw.rewardPartyUuid??''), gold, coins, xp};
+    drakkenheimTableId:String(raw.drakkenheimTableId??''),
+    encounterMode:['none','saved','random','drakkenheim'].includes(raw.encounterMode)?raw.encounterMode:(raw.encounterId?'saved':'none'),encounterDifficulty:['easy','medium','hard','deadly'].includes(raw.encounterDifficulty)?raw.encounterDifficulty:'medium',encounterType:['pack','boss','boss-minions','horde','elite','random'].includes(raw.encounterType)?raw.encounterType:'random',encounterId: String(raw.encounterId ?? ''), autoStartCombat:raw.autoStartCombat===true, combat:raw.autoStartCombat===true, items: itemRewards.map(entry=>entry.uuid), itemRewards, coinMode:raw.coinMode==='party'?'party':'split',rewardPartyUuid:String(raw.rewardPartyUuid??''), gold, coins, xp};
 }
 
 export function situationList() { return structuredClone(game.settings.get(ID, SITUATIONS)); }
@@ -132,7 +133,7 @@ export async function playSceneAssets(row) {
   let preparedEncounter;
   if(encounterMode!=='none'){
     if(!encounters?.active||!encounters.api?.prepareSceneEncounter||!encounters.api?.openSceneEncounter)throw Error('Enable and update Morelord Encounters to generate this encounter.');
-    preparedEncounter=await encounters.api.prepareSceneEncounter({mode:encounterMode,id:row.encounterId,difficulty:row.encounterDifficulty??'medium',type:row.encounterType??'random',partyUuids:(game.modules.get(ID).api.partyActors?.()??[]).map(actor=>actor.uuid)});
+    preparedEncounter=await encounters.api.prepareSceneEncounter({mode:encounterMode,id:row.encounterId,drakkenheimTableId:row.drakkenheimTableId,difficulty:row.encounterDifficulty??'medium',type:row.encounterType??'random',partyUuids:(game.modules.get(ID).api.partyActors?.()??[]).map(actor=>actor.uuid)});
   }
   if (scene) {await scene.activate(); await scene.view(); await waitForSceneReady(scene);}
   await sounds.stopAll();

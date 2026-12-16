@@ -11,9 +11,16 @@
       <strong class="ml-section-label">Encounters</strong>
       <div class="ml-stack" data-gap="1"><label class="ml-check"><input type="checkbox" name="autoStartCombat" {{#if draft.autoStartCombat}}checked{{/if}}><span>Auto Start Combat</span></label><small>Creates combat with tokens already on the scene and rolls NPC initiative. Place other tokens, then start combat manually.</small></div>
       <div class="ml-form-inline">
-        <label class="ml-field-auto"><span>Encounter</span><select name="encounterMode"><option value="none" {{#if noEncounter}}selected{{/if}}>No Generated Encounter</option><option value="saved" {{#if savedEncounter}}selected{{/if}}>Saved Encounter</option><option value="random" {{#if randomEncounter}}selected{{/if}}>Random Encounter</option></select></label>
+        <label class="ml-field-auto"><span>Encounter</span><select name="encounterMode"><option value="none" {{#if noEncounter}}selected{{/if}}>No Generated Encounter</option><option value="saved" {{#if savedEncounter}}selected{{/if}}>Saved Encounter</option><option value="random" {{#if randomEncounter}}selected{{/if}}>Random Encounter</option>{{#if showDrakkenheim}}<option value="drakkenheim" {{#if drakkenheimEncounter}}selected{{/if}}>Drakkenheim Encounter</option>{{/if}}</select></label>
       </div>
       {{#if savedEncounter}}<label class="ml-field-auto"><span>Saved Encounter</span><select name="encounterId"><option value="">Choose a saved encounter</option>{{#each encounterOptions}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label>{{/if}}
+      {{#if drakkenheimEncounter}}
+        <label class="ml-field-auto"><span>Drakkenheim Location</span>
+          <select name="drakkenheimTableId">
+            {{#each drakkenheimTables}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+          </select>
+        </label>
+      {{/if}}
       {{#if randomEncounter}}<div class="ml-form-inline"><label class="ml-field-auto"><span>Difficulty</span><select name="encounterDifficulty">{{#each difficultyOptions}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label><label class="ml-field-auto"><span>Encounter Type</span><select name="encounterType">{{#each encounterTypes}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}</select></label></div>{{/if}}
     </section>
     <section class="ml-card ml-stack" data-scene-section="journals">
