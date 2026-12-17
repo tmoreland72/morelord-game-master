@@ -2,13 +2,13 @@
 
 ## What Changed
 
-### Sound
+### Improvements
 
 - Music fades out when stopped or replaced and fades in when started. Game Master uses the configured track or playlist fade, with a one-second fallback.
 - **Stop All Sound** appears in Favorites while any playlist or ambience mix is favorited.
 - Playlist and ambience selectors show full paths. Hover over a card in Sound, Favorites, or Scenes to see its playlist path or every file in the mix.
 
-### Triggers
+### Features
 
 - **Lucky Finds** results are visible only to GMs.
 - **Devastating** replaces No Bonus on the melee and ranged Critical Hit tables. Apply maximum damage manually.
