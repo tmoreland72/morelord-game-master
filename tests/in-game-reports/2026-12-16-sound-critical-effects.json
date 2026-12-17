@@ -1,0 +1,46 @@
+{
+  "world": "dev1",
+  "foundry": "14.371",
+  "dnd5e": "6.1.2",
+  "results": [
+    {
+      "id": "game-master.critical-hit-and-fumble-tables",
+      "status": "pass",
+      "durationMs": 32690
+    },
+    {
+      "id": "morelord-game-master.combat-end-lucky-find",
+      "status": "pass",
+      "durationMs": 160
+    },
+    {
+      "id": "game-master.sound-fades-paths-favorites",
+      "status": "pass",
+      "durationMs": 4681
+    },
+    {
+      "id": "game-master.apply-critical-effect",
+      "status": "pass",
+      "durationMs": 12361
+    },
+    {
+      "id": "game-master.critical-links",
+      "status": "pass",
+      "durationMs": 422
+    },
+    {
+      "id": "game-master.test-critical-attack-macro",
+      "status": "pass",
+      "durationMs": 9
+    }
+  ],
+  "triggerBrowserErrors": [
+    "TypeError: Cannot read properties of undefined (reading 'querySelector')\n[Detected 1 package: system:dnd5e(6.1.2)]\n    at CalendarHUD.renderCore (http://127.0.0.1:31400/systems/dnd5e/dnd5e.mjs:4245:18)\n    at CalendarHUD.onUpdateWorldTime (http://127.0.0.1:31400/systems/dnd5e/dnd5e.mjs:4336:50)\n    at Object.fn (http://127.0.0.1:31400/systems/dnd5e/dnd5e.mjs:99125:57)\n    at #call (http://127.0.0.1:31400/scripts/foundry.mjs:27117:20)\n    at Hooks.callAll (http://127.0.0.1:31400/scripts/foundry.mjs:27076:17)\n    at GameTime.onUpdateWorldTime (http://127.0.0.1:31400/scripts/foundry.mjs:207568:13)"
+  ],
+  "effectAndSoundBrowserErrors": [],
+  "linksBrowserErrors": [],
+  "notes": "Dev1 used its existing compendium. The updated source pack was built and read back in isolation. Sound fixtures were silent. Drag data was verified with ActiveEffect.fromDropData without applying a condition to a world token. Token icons appeared and cleared on a hidden disposable token for Strained and Sweaty Palms.",
+  "tokenBrowserErrors": [
+    "TypeError: Cannot read properties of undefined (reading 'querySelector')\n[Detected 1 package: system:dnd5e(6.1.2)]\n    at CalendarHUD.renderCore (http://127.0.0.1:31400/systems/dnd5e/dnd5e.mjs:4245:18)\n    at CalendarHUD.onUpdateWorldTime (http://127.0.0.1:31400/systems/dnd5e/dnd5e.mjs:4336:50)\n    at Object.fn (http://127.0.0.1:31400/systems/dnd5e/dnd5e.mjs:99125:57)\n    at #call (http://127.0.0."
+  ]
+}

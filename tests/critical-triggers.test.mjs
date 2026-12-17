@@ -57,3 +57,28 @@ test('critical cards explain the trigger, escape names, and preserve native tabl
   hooks.get('preCreateChatMessage')(message);assert.equal(updated.content,hit);
   updated=null;message.getFlag=()=>null;hooks.get('preCreateChatMessage')(message);assert.equal(updated,null);
 });
+
+test('a loaded older physical table still posts Devastating without editing its source',async()=>{
+  const actor={id:'a',uuid:'Actor.a',type:'npc',items:new Map([['i',{id:'i',name:'Test'}]])};
+  globalThis.game={actors:new Map([['a',actor]])};
+  globalThis.ChatMessage={getSpeaker:()=>({actor:'a'})};
+  const original={range:[1,1],name:'No Bonus',clone:changes=>({...original,...changes})};
+  let posted;
+  globalThis.fromUuid=async()=>({id:CRITICAL_TABLES['critical-hit'].melee,roll:async()=>({roll:{total:1},results:[original]}),
+    toMessage:async results=>{posted=results[0];}});
+  const source={id:'test',type:'attack',speaker:{actor:'a'},author:{isGM:true},system:{item:{id:'i'}},
+    rolls:[{isCritical:true,data:{roll:{attack:{classification:'weapon',type:'melee'}}}}],
+    getFlag:()=>undefined,setFlag:async()=>{}};
+  await executeTrigger({id:'hit',kind:'critical-hit'},source);
+  assert.equal(posted.name,'Devastating');
+  assert.match(posted.description,/Maximum damage/);
+  assert.equal(original.name,'No Bonus');
+});
+
+test('Foundry HTML encoding does not double-link critical conditions',async()=>{
+  const {linkedCriticalResult}=await import('../scripts/critical-links.mjs');
+  const result={name:'Cripple',description:'<p>The target falls &amp;Reference[condition=prone].</p>'};
+  const normalized=linkedCriticalResult(result,'critical-hit','ranged');
+  assert.equal(normalized.description,'<p>The target falls &Reference[condition=prone].</p>');
+  assert.deepEqual(linkedCriticalResult(normalized,'critical-hit','ranged'),normalized);
+});

@@ -1,0 +1,13 @@
+{
+  "world": "dev1",
+  "foundry": "14.371",
+  "dnd5e": "6.1.2",
+  "results": [
+    {
+      "id": "game-master.snagged-combat-start",
+      "status": "pass",
+      "durationMs": 12549
+    }
+  ],
+  "errors": []
+}

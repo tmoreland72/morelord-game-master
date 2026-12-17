@@ -1,3 +1,5 @@
+import {criticalResultForChat,initializeCriticalLinks} from './critical-links.mjs';
+import {initializeCriticalEffects} from './critical-effects.mjs';
 import {ID,escapeHTML as e} from './core.mjs';
 import {core,activeGM,createRequest} from './requests.mjs';
 import {CRITICAL_TABLES} from './trigger-catalog.mjs';
@@ -190,6 +192,7 @@ export async function executeTrigger(trigger,event) {
     if (!rolls?.length) return false;
     await ChatMessage.create({...publicData,type:'damage',system:{...activity.messageSources,targets:[target],origin:message.id},flavor:e(`${actor.name} · ${label}`),rolls},{messageMode:'public'});
   } else {
+    if(criticalTable && globalThis.MorelordCore?.sources?.isUuidAllowed(criticalTable)===false)return false;
     const table=criticalTable ? await fromUuid(criticalTable) : await triggerTable(trigger);
     if (!table) throw new Error('Trigger roll table is missing.');
     if (criticalTable) {
@@ -199,6 +202,14 @@ export async function executeTrigger(trigger,event) {
       publicData.flavor=e(`${actor.name} · ${trigger.kind==='critical-hit'?'Critical Hit':'Critical Fumble'}`);
     }
     const {roll,results}=await table.roll();
+    if(criticalTable && results.length===1){
+      const result=results[0],card=flags[ID].criticalCard;
+      const targets=Array.from(message.system?.targets??[]);
+      const row=result.range?.[0];
+      Object.assign(card,{row,itemId:item.id,targetToken:targets.length===1?targets[0].token:null,
+        name:result.name,text:String(result.description??'').replace(/<[^>]*>/g,' ').trim()});
+      results[0]=await criticalResultForChat(result,trigger.kind,card.attackType);
+    }
     await table.toMessage(results,{roll,messageData:publicData,messageOptions:{messageMode:'public'}});
   }
   await message.setFlag(ID,'triggerHandled',[...(message.getFlag(ID,'triggerHandled') ?? []),trigger.id]);
@@ -215,7 +226,7 @@ export async function executeLuckyFindTrigger(combat) {
   completedLuckyFinds.add(combat.id);
   try {
     const {roll, results} = await table.roll();
-    await table.toMessage(results, {roll, messageData: {blind:false, whisper: [], flags: {[ID]: {triggerResult: {kind: 'lucky-find', combatId: combat.id}}}}, messageOptions: {messageMode: 'public'}});
+    await table.toMessage(results, {roll, messageData: {blind:false, whisper: core().users.list().filter(user=>user.isGM).map(user=>user.id), flags: {[ID]: {triggerResult: {kind: 'lucky-find', combatId: combat.id}}}}, messageOptions: {messageMode: 'gm'}});
     return true;
   } catch (error) { completedLuckyFinds.delete(combat.id); throw error; }
 }
@@ -252,6 +263,8 @@ export function installTrigger(kind, runtime) {
   return true;
 }
 export function initializeTriggers() {
+  initializeCriticalEffects();
+  initializeCriticalLinks();
   Hooks.on('preCreateChatMessage',message=>{
     const kind=message.getFlag(ID,'triggerResult')?.kind,context=message.getFlag(ID,'criticalCard');
     if (CRITICAL_TABLES[kind] && context)

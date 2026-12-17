@@ -21,20 +21,21 @@ export function initializeFavorites() {
 }
 export function toggleFavorite(key) { return channel.executeAsGM('toggle', {key}); }
 
-export function favoriteCatalog({board, scenes, macros, specialties, macroFor, soundName, macroIndicators = () => ''}) {
+export function favoriteCatalog({board, scenes, macros, specialties, macroFor, soundName, soundPath, macroIndicators = () => ''}) {
   return [
     ...specialties.map(item => ({key: `quick:${item.id}`, name: item.label, category: 'Roll Requests', action: 'favorite-quick', id: item.id})),
     ...(board.saved ?? []).filter(item => item.type === 'check').map(item => ({key: `preset:${item.id}`, name: item.name, category: 'Roll Requests', action: 'roll-check-preset', id: item.id})),
     ...scenes.map(item => ({key: `scene:${item.id}`, name: item.name, category: 'Scenes', action: 'situation-play', id: item.id})),
     ...(board.saved ?? []).filter(item => item.type === 'bulk').map(item => ({key: `bulk:${item.id}`, name: item.name, category: 'Bulk Actions', action: 'run-bulk-preset', id: item.id})),
     ...macros.map(uuid => ({key: `macro:${uuid}`, name: macroFor(uuid)?.name ?? 'Missing macro', category: 'Macros', action: 'macro', id: uuid, image:macroFor(uuid)?.img ?? 'icons/svg/dice-target.svg', indicators:macroIndicators(uuid)})),
-    ...(board.saved ?? []).filter(item => ['playlist', 'ambience'].includes(item.type)).map(item => ({key: `sound:${item.id}`, name: soundName(item), category: 'Sound', action: 'saved', id: item.id}))
+    ...(board.saved ?? []).filter(item => ['playlist', 'ambience'].includes(item.type)).map(item => ({key: `sound:${item.id}`, name: soundName(item), path:soundPath?.(item), category: 'Sound', action: 'saved', id: item.id}))
   ];
 }
 
 export function favoritesHTML(catalog, keys) {
   const selected = catalog.filter(item => keys.includes(item.key));
   if (!selected.length) return '<section class="ml-empty-state ml-surface"><h3>No Favorites</h3><p>Heart saved actions or Scenes, or right-click a Macro or Sound card.</p></section>';
+  if(selected.some(item=>item.category==='Sound'))selected.push({category:'Sound',name:'Stop All Sound',action:'stop-all-sound',id:''});
   const icons = {'Roll Requests':'fa-dice-d20',Scenes:'fa-play','Bulk Actions':'fa-users',Macros:'fa-code',Sound:'fa-music'};
-  return `<div class="gm-macros">${selected.map(item => actionCardHTML({layout:'compact',type:item.category,label:item.name,action:item.action,id:item.id,image:item.image,icon:`fa-solid ${icons[item.category]}`,labelControls:item.indicators ?? '',controls:favoriteButton(item.key,item.name),data:{favoriteKey:item.key}})).join('')}</div>`;
+  return `<div class="gm-macros">${selected.map(item => actionCardHTML({layout:'compact',type:item.category,label:item.name,action:item.action,id:item.id,image:item.image,icon:`fa-solid ${item.key?icons[item.category]:"fa-stop"}`,labelControls:item.indicators ?? '',controls:item.key?favoriteButton(item.key,item.name):'',data:item.key?{favoriteKey:item.key,...(item.path?{tooltip:e(item.path)}:{})}:{}})).join('')}</div>`;
 }

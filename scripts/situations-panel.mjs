@@ -18,7 +18,7 @@ const actionIcons = {scene:'fa-map',music:'fa-music',ambience:'fa-volume-high',j
 
 function runButton(row, kind, uuid, label, available) {
   const reason = available ? '' : `The assigned ${kind === 'music' || kind === 'ambience' ? 'Sound tab preset' : 'document'} is unavailable.`;
-  return actionCardHTML({layout:'compact',label,type:{scene:'Scene',journal:'Journal',macro:'Macro',music:'Playlist',ambience:'Ambience'}[kind],action:'situation-run',id:row.id,icon:`fa-solid ${actionIcons[kind]}`,data:{assetKind:kind,assetUuid:uuid}}).replace('<button type="button"',`<button data-disabled-reason="${e(reason)}" type="button"`);
+  return actionCardHTML({layout:'compact',label,type:{scene:'Scene',journal:'Journal',macro:'Macro',music:'Playlist',ambience:'Ambience'}[kind],action:'situation-run',id:row.id,icon:`fa-solid ${actionIcons[kind]}`,data:{assetKind:kind,assetUuid:uuid,...(['music','ambience'].includes(kind)&&available?.path?{tooltip:e(available.path)}:{})}}).replace('<button type="button"',`<button data-disabled-reason="${e(reason)}" type="button"`);
 }
 
 export function situationControls(row) {

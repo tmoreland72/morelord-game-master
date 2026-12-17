@@ -13,9 +13,9 @@
         1
       ],
       "_id": "bRFlPj3kB5SOTnWB",
-      "name": "No Bonus",
+      "name": "Devastating",
       "img": "https://assets.forge-vtt.com/bazaar/core/icons/svg/d20-black.svg",
-      "description": "<p>Only standard critical hit damage applies.</p>",
+      "description": "<p>Maximum damage applies to this critical hit.</p>",
       "drawn": false,
       "flags": {},
       "documentUuid": null
@@ -105,7 +105,7 @@
       "_id": "rCG5JWhGy7iwQhqf",
       "name": "Faint",
       "img": "https://assets.forge-vtt.com/bazaar/core/icons/svg/d20-black.svg",
-      "description": "<p>The next attack by the opponent on the attacker is at disadvantage. If this attack hits, the attacker makes a DEX saving throw (DC 15) to avoid all damage and only takes half damage if they fail the save.</p>",
+      "description": "<p>The next attack by the opponent on the attacker is at disadvantage. If this attack hits, the attacker makes a [[/save ability=dex dc=15]] to avoid all damage and only takes half damage if they fail the save.</p>",
       "drawn": false,
       "flags": {},
       "documentUuid": null
@@ -135,7 +135,7 @@
       "_id": "MX2AkTyAAkLVd6W5",
       "name": "Wound",
       "img": "https://assets.forge-vtt.com/bazaar/core/icons/svg/d20-black.svg",
-      "description": "<p>Opponent takes [[/roll d4]] bleeding damage every subsequent turn of combat after this strike.</p>",
+      "description": "<p>Opponent takes [[/roll 1d4]] bleeding damage every subsequent turn of combat after this strike.</p>",
       "drawn": false,
       "flags": {},
       "documentUuid": null
@@ -150,7 +150,7 @@
       "_id": "vx8rEfzyBqWdL7I5",
       "name": "Disarm",
       "img": "https://assets.forge-vtt.com/bazaar/core/icons/svg/d20-black.svg",
-      "description": "<p>Opponent must make a STR saving throw (DC 15) to keep hold of item held in primary hand.</p>",
+      "description": "<p>Opponent must make a [[/save ability=str dc=15]] to keep hold of item held in primary hand.</p>",
       "drawn": false,
       "flags": {},
       "documentUuid": null

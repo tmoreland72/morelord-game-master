@@ -171,6 +171,7 @@ export const scenesFavoritesCheck = {id:'game-master.scenes-play-favorites-and-t
       assert(getComputedStyle(card.querySelector('.ml-action-card__label')).fontWeight==='400','Favorites labels must use standard, non-bold text.');
       assert(card.dataset.layout==='compact' && !root.querySelector('#mlgm-panel > section .ml-section-label'),'Favorites must form one compact grid.');
       const icon=card.querySelector('header > .ml-action-card__icon'), heart=card.querySelector('header > button');
+      if(card.querySelector('[data-action="stop-all-sound"]')){assert(icon&&!heart,'Automatic Stop All Sound has no separate Heart.');continue;}
       assert(icon && heart && icon.getBoundingClientRect().left < heart.getBoundingClientRect().left,'Card icon must sit left of the top-right Heart.');
     }
     const combatsBeforeCancel=game.combats.size;
@@ -181,6 +182,8 @@ export const scenesFavoritesCheck = {id:'game-master.scenes-play-favorites-and-t
     playDialog.element.querySelector('[data-action="no"]').click();
     await until(()=>!document.getElementById(playDialog.id),'Cancel must close the confirmation.');
     assert(game.combats.size===combatsBeforeCancel && !globalThis.__mlScenesAuto,'Cancel must not play Scene assets or create combat.');
+    assert(root.querySelectorAll('[data-action="stop-all-sound"]').length===1,'Favorited sounds must include one Stop All Sound action.');
+    assert(root.querySelector(`[data-favorite-key="sound:sound-${suffix}"]`)?.dataset.tooltip.includes(playlist.name),'Favorite sound tooltip shows the playlist path.');
     await globalThis.captureScenes?.(root,'favorites');
     const originalWidth=root.style.width;
     root.style.width='600px';

@@ -104,7 +104,7 @@ body.mlgm-open #hotbar { display:none!important; }
 #mlgm .gm-sound-row > button.gm-sound-add { background:var(--ml-color-accent); border-color:var(--ml-color-accent); color:var(--ml-color-on-accent); }
 #morelord-game-master-add-ambience .gm-ambience-layer { display:grid !important; grid-template-columns:auto minmax(0,1fr) auto max-content; align-items:center; gap:var(--ml-space-2); }
 #morelord-game-master-add-ambience .gm-ambience-check { margin:0; justify-self:start; }
-#morelord-game-master-add-ambience .gm-ambience-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#morelord-game-master-add-ambience .gm-ambience-name { min-width:0; overflow-wrap:anywhere; white-space:normal; }
 #morelord-game-master-add-ambience .gm-ambience-volume { display:flex; flex-direction:row; align-items:center; gap:var(--ml-space-2); margin:0; white-space:nowrap; }
 #morelord-game-master-add-ambience .gm-ambience-volume input { width:4.5rem; height:var(--mlgm-button-height); min-height:var(--mlgm-button-height); max-height:var(--mlgm-button-height); flex:0 0 auto; }
 

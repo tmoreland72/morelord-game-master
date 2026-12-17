@@ -1,0 +1,75 @@
+{
+  "world": "dev1",
+  "version": "14.371",
+  "checked": 60,
+  "plan": [
+    [
+      "Critical Hit - Melee",
+      0
+    ],
+    [
+      "Critical Hit - Ranged",
+      0
+    ],
+    [
+      "Critical Hit - Magic",
+      0
+    ],
+    [
+      "Critical Miss - Melee",
+      0
+    ],
+    [
+      "Critical Miss - Ranged",
+      0
+    ],
+    [
+      "Critical Miss - Magic",
+      0
+    ]
+  ],
+  "nativeLinks": [
+    [
+      "Critical Hit - Ranged",
+      "Cripple",
+      true
+    ],
+    [
+      "Critical Hit - Magic",
+      "Rout",
+      true
+    ],
+    [
+      "Critical Miss - Melee",
+      "Slip",
+      true
+    ],
+    [
+      "Critical Miss - Melee",
+      "Crisis of Confidence",
+      true
+    ],
+    [
+      "Critical Miss - Ranged",
+      "Snagged",
+      true
+    ],
+    [
+      "Critical Miss - Ranged",
+      "Slipped",
+      true
+    ]
+  ],
+  "locked": false,
+  "finalLocked": false,
+  "results": [
+    {
+      "id": "game-master.critical-links",
+      "status": "pass",
+      "durationMs": 595
+    }
+  ],
+  "errors": [
+    "TypeError: Cannot read properties of undefined (reading 'querySelector')\n[Detected 1 package: system:dnd5e(6.1.2)]\n    at CalendarHUD.renderCore (http://127.0.0.1:31400/systems/dnd5e/dnd5e.mjs:4245:18)\n    at CalendarHUD.onUpdateWorldTime (http://127.0.0.1:31400/systems/dnd5e/dnd5e.mjs:4336:50)\n    at Object.fn (http://127.0.0.1:31400/systems/dnd5e/dnd5e.mjs:99125:57)\n    at #call (http://127.0.0."
+  ]
+}

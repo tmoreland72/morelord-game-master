@@ -12,9 +12,9 @@
         1
       ],
       "_id": "bRFlPj3kB5SOTnWB",
-      "name": "No Bonus",
+      "name": "Devastating",
       "img": "https://assets.forge-vtt.com/bazaar/core/icons/svg/d20-black.svg",
-      "description": "<p>Only standard critical hit damage applies.</p>",
+      "description": "<p>Maximum damage applies to this critical hit.</p>",
       "drawn": false,
       "flags": {},
       "documentUuid": null
@@ -119,7 +119,7 @@
       "_id": "J2kbcT6UpMmDraxg",
       "name": "Cripple",
       "img": "https://assets.forge-vtt.com/bazaar/core/icons/svg/d20-black.svg",
-      "description": "<p>The target falls prone.</p>",
+      "description": "<p>The target falls &Reference[condition=prone].</p>",
       "drawn": false,
       "flags": {},
       "documentUuid": null
@@ -134,7 +134,7 @@
       "_id": "MX2AkTyAAkLVd6W5",
       "name": "Cut",
       "img": "https://assets.forge-vtt.com/bazaar/core/icons/svg/d20-black.svg",
-      "description": "<p>Opponent takes [[/roll d2]] bleeding damage every subsequent turn of combat after this strike.</p>",
+      "description": "<p>Opponent takes [[/roll 1d2]] bleeding damage every subsequent turn of combat after this strike.</p>",
       "drawn": false,
       "flags": {},
       "documentUuid": null
@@ -149,7 +149,7 @@
       "_id": "vx8rEfzyBqWdL7I5",
       "name": "Disarm",
       "img": "https://assets.forge-vtt.com/bazaar/core/icons/svg/d20-black.svg",
-      "description": "<p>Opponent must make a STR saving throw (DC 15) to keep hold of item held in primary hand.</p>",
+      "description": "<p>Opponent must make a [[/save ability=str dc=15]] to keep hold of item held in primary hand.</p>",
       "drawn": false,
       "flags": {},
       "documentUuid": null

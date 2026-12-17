@@ -1,6 +1,7 @@
 import {assert} from '../../../morelord-core/scripts/testing/in-game.js';
 import {ID} from '../core.mjs';
 import {CRITICAL_TABLES,defaultTriggers} from '../trigger-catalog.mjs';
+import {criticalActions} from '../critical-effects.mjs';
 import {criticalAttackTable} from '../triggers.mjs';
 import {initializeTriggerMacros} from '../trigger-macros.mjs';
 import {waitForDiceAnimation} from '../../../morelord-core/scripts/services/dice-animation.js';
@@ -38,8 +39,12 @@ export const criticalTriggersCheck={id:'game-master.critical-hit-and-fumble-tabl
       assert(html.querySelector('.ml-actor-identity')?.textContent===actor.name,'Card uses Core attacker identity.');
       assert(html.textContent.includes(item.name) && html.textContent.includes('Attack die: '+(kind==='critical-hit'?20:1)),'Card explains the attack and kept die.');
       assert(html.querySelector('.table-results') && html.querySelector('.dice-roll'),'Native table result and dice remain intact.');
+      const card=result.getFlag(ID,'criticalCard');
+      assert(card.row>=1&&card.row<=10,'The critical result records the table row.');
+      assert(html.querySelectorAll('[data-critical-actions] button').length===criticalActions(kind,card).length,'GM controls match the critical result.');
+      if(kind==='critical-hit' && category!=='magic' && card.row===1)assert(html.textContent.includes('Devastating'),'First physical critical result applies maximum damage.');
       if(category==='melee' && globalThis.morelordCriticalCardPreviews)globalThis.morelordCriticalCardPreviews.push(html.outerHTML);
-      Hooks.callAll('createChatMessage',source);await runtime.idle();
+      Hooks.callAll('createChatMessage',source,{},game.user.id);await runtime.idle();
       assert(results().length===1,'Repeated delivery cannot duplicate the result.');
     }
     await game.settings.set(ID,'board',{...board,triggers:rules.map(t=>({...t,enabled:false}))});await runtime.sync();

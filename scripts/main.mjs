@@ -131,7 +131,7 @@ Hooks.once("ready", async () => {
   initializeFavorites();
   game.modules.get(ID).api.sounds = {
     stopAll: stopEverySound,
-    list: kind => (game.settings.get(ID, 'board').saved ?? []).filter(entry => entry.type === (kind === 'music' ? 'playlist' : kind === 'ambience' ? 'ambience' : '')).map(entry => ({id: entry.id, name: savedName(entry.type, entry.config)})),
+    list: kind => (game.settings.get(ID, 'board').saved ?? []).filter(entry => entry.type === (kind === 'music' ? 'playlist' : kind === 'ambience' ? 'ambience' : '')).map(entry => ({id: entry.id, name: savedName(entry.type, entry.config), path:soundPath(entry)})),
     play: (id, kind) => {
       gm();
       const entry = (game.settings.get(ID, 'board').saved ?? []).find(entry => entry.id === id && entry.type === (kind === 'music' ? 'playlist' : kind === 'ambience' ? 'ambience' : ''));
@@ -250,8 +250,22 @@ function toggle(value = !open, {focus = true} = {}) {
   open = Boolean(value); document.body.classList.toggle("mlgm-open", open); render();
   if (focus) root.querySelector(open ? "[role=tab][aria-selected=true]" : ".gm-handle")?.focus();
 }
+function playlistPath(playlist) {
+  if (!playlist) return 'Missing playlist';
+  const parts=[playlist.name];
+  const seen=new Set();
+  for(let folder=playlist.folder;folder && !seen.has(folder);folder=folder.folder){
+    seen.add(folder);
+    parts.unshift(folder.name);
+  }
+  return parts.join(' / ');
+}
+function soundPath(entry) {
+  return entry.type==='playlist' ? playlistPath(game.playlists.get(entry.config.playlist))
+    : (entry.config.files??[]).map(file=>file.path).join('\n');
+}
 function saved(type) {
-  return state.saved.filter(s => s.type === type).map(s => {const name = savedName(s.type,s.config); return actionCardHTML({layout:'compact', textStyle:'secondary-title', type:type === 'playlist' ? 'Playlist' : 'Ambience', label:name, action:'saved', id:s.id, icon:`fa-solid ${type === 'playlist' ? 'fa-music' : 'fa-volume-high'}`, controls:favoriteButton(`sound:${s.id}`,name), data:{soundPreset:s.id}});}).join("");
+  return state.saved.filter(s => s.type === type).map(s => {const name = savedName(s.type,s.config); return actionCardHTML({layout:'compact', textStyle:'secondary-title', type:type === 'playlist' ? 'Playlist' : 'Ambience', label:name, action:'saved', id:s.id, icon:`fa-solid ${type === 'playlist' ? 'fa-music' : 'fa-volume-high'}`, controls:favoriteButton(`sound:${s.id}`,name), data:{soundPreset:s.id,tooltip:e(soundPath(s))}});}).join("");
 }
 function soundColumn(title,action,label,type){
   return column(title,`<div class="ml-cluster">${button(action,label,"",'class="gm-sound-add ml-action-auto"',"fa-solid fa-plus")}</div><div class="gm-macros">${saved(type)}</div>`,"","normal");
@@ -383,7 +397,7 @@ async function runFavoriteQuick(id) {
   throw Error('This specialty is unavailable.');
 }
 function content() {
-  if (tab === 'favorites') return favoritesHTML(favoriteCatalog({board:state,scenes:situationList(),macros:get('macros') ?? [],specialties:SPECIALTIES,macroFor:uuid=>fromUuidSync(uuid),soundName:entry=>savedName(entry.type,entry.config),macroIndicators}), get('favorites') ?? []);
+  if (tab === 'favorites') return favoritesHTML(favoriteCatalog({board:state,scenes:situationList(),macros:get('macros') ?? [],specialties:SPECIALTIES,macroFor:uuid=>fromUuidSync(uuid),soundPath,soundName:entry=>savedName(entry.type,entry.config),macroIndicators}), get('favorites') ?? []);
   if (tab === "situations") return `<section class="ml-stack"><div class="ml-actions">${button("situation-new", "New Scene")}</div><div class="ml-stack" data-ml-game-master-situations-list></div></section>`;
   if (tab === "rolls") return `<div class="ml-stack gm-request-rows" data-gap="4">${rollPresets()}${checkBuilder()}${specialtyGrid()}${pendingRequests()}</div>`;
   if (tab === "bulk") { const last = state?.last ?? {}; return bulkPanel({saved:bulkPresetsHTML(),actorIds: partyActorIds(), coins: last.bulkCoins, coinAction: last.bulkCoinAction, xp: last.bulkXp, xpAction: last.bulkXpAction, inspiration:last.bulkInspiration,inspirationScope:last.bulkInspirationScope,inspirationActor:last.bulkInspirationActor,characters:playerCharacters(), tokenScope: last.bulkTokenScope, sceneTokens: last.sceneTokens, busy: bulkBusy, undo: readBulkUndo(), cards: readLayout("bulk")}); }
@@ -393,7 +407,7 @@ function content() {
   if (tab === "cheat") return renderCheatSheet({order: trayLayout().cheatOrder, hidden: trayLayout().cheatHidden});
   if (tab === "sound") {
     const playing = game.playlists.contents.flatMap(p => p.sounds.filter(s=>s.playing).map(s=>({p,s})));
-    const cards = playing.map(({p,s})=>{const percent=percentFromVolume(s.volume); const ambience=p.getFlag?.(ID,"ambience"); const title=ambience ? ambienceShownName(s) : (s.name ?? ""); const subtitle=ambience ? ambienceGroupName(s) : (p.name ?? ""); return `<div class="ml-card ml-stack"><span>${e(title)}</span>${subtitle ? `<small>${e(subtitle)}</small>` : ""}<div class="ml-item-row"><input type="range" min="0" max="1" step="0.01" value="${(percent / 100).toFixed(2)}" data-playlist="${p.id}" data-sound="${s.id}" aria-label="${e(title)} volume" aria-valuetext="${percent}%"><span data-volume-readout>${percent}%</span>${button("stop-sound","Stop",`${p.id}:${s.id}`)}</div></div>`;}).join("");
+    const cards = playing.map(({p,s})=>{const percent=percentFromVolume(s.volume); const ambience=p.getFlag?.(ID,"ambience"); const title=ambience ? ambienceShownName(s) : (s.name ?? ""); const subtitle=ambience ? ambienceGroupName(s) : (p.name ?? ""); return `<div class="ml-card ml-stack" data-tooltip="${e(e(ambience?s.path:playlistPath(p)))}"><span>${e(title)}</span>${subtitle ? `<small>${e(subtitle)}</small>` : ""}<div class="ml-item-row"><input type="range" min="0" max="1" step="0.01" value="${(percent / 100).toFixed(2)}" data-playlist="${p.id}" data-sound="${s.id}" aria-label="${e(title)} volume" aria-valuetext="${percent}%"><span data-volume-readout>${percent}%</span>${button("stop-sound","Stop",`${p.id}:${s.id}`)}</div></div>`;}).join("");
     const stopAll = button("stop-all-sound","Stop All Sound");
     return `<div class="ml-game-master-sound-layout"><div class="ml-stack">`+soundColumn("Playlists", "playlist", "Add Playlist", "playlist")
       + soundColumn("Ambience", "ambience", "Add Ambience", "ambience")
@@ -902,8 +916,8 @@ async function act(action, id, target) {
   if (action === "set-track-volumes") return setTrackVolumes();
   if (action === "set-ambience-volumes") return setAmbienceVolumes();
   if (action === "stop-all-sound") return stopEverySound();
-  if (action === "stop-music" || action === "stop-ambience") for (const p of game.playlists) if (Boolean(p.getFlag(ID,"ambience")) === (action === "stop-ambience")) await p.stopAll();
-  if (action === "stop-sound") { const [p,s] = id.split(":"); await game.playlists.get(p)?.sounds.get(s)?.update({playing:false}); }
+  if (action === "stop-music" || action === "stop-ambience") for (const p of game.playlists) if (Boolean(p.getFlag(ID,"ambience")) === (action === "stop-ambience")) await stopPlaylist(p);
+  if (action === "stop-sound") { const [p,s] = id.split(":"); const playlist=game.playlists.get(p); if(playlist)await stopPlaylist(playlist,s); }
   if (action === "macro") { const m = await fromUuid(id); if (!m?.canExecute) throw new Error("That macro is no longer available."); await m.execute(); notify(`Launched ${m.name}.`); }
   if (action === "trigger-toggle") await persist(n => { const t = n.triggers.find(x => x.id === id); if (t) t.enabled = !t.enabled; });
   render();
@@ -1125,23 +1139,53 @@ function stopSoundObject(sound) {
     catch { /* This layer was already stopped. */ }
   }
 }
-function stopManagedSounds() {
+function stopManagedSounds(exempt) {
   const audio = game?.audio;
   if (!audio) return;
   for (const bucket of [audio.playing, audio.pending, audio.sounds]) {
     if (!bucket) continue;
     const values = typeof bucket.values === "function" ? bucket.values() : Object.values(bucket);
-    for (const entry of values) stopSoundObject(unwrapPlayingSound(entry));
+    for (const entry of values) {
+      const handle=unwrapPlayingSound(entry);
+      if(!exempt.has(handle))stopSoundObject(handle);
+    }
   }
+}
+// Let Foundry sync fades to all listeners. Restore any temporary track overrides.
+async function withMusicFade(playlist, tracks, play) {
+  if(playlist.getFlag(ID,'ambience'))return play();
+  const overrides=tracks.filter(track=>track.fadeDuration===0).map(track=>({_id:track.id,fade:track.fade??null}));
+  if(!overrides.length)return play();
+  await playlist.updateEmbeddedDocuments('PlaylistSound',overrides.map(({_id})=>({_id,fade:1000})));
+  try {
+    await play();
+    await new Promise(resolve=>setTimeout(resolve,1000));
+  } finally {
+    const restore=overrides.filter(({_id})=>playlist.sounds.get(_id)?.fade===1000);
+    if(restore.length)await playlist.updateEmbeddedDocuments('PlaylistSound',restore);
+  }
+}
+async function stopPlaylist(playlist,id) {
+  const tracks=playlistSounds(playlist).filter(track=>id ? track.id===id : track.playing);
+  return withMusicFade(playlist,tracks,()=>id ? playlist.sounds.get(id)?.update({playing:false,pausedTime:null}) : playlist.stopAll());
 }
 async function stopEverySound() {
   gm();
-  stopManagedSounds();
   const playlists = [...(game.playlists?.contents ?? game.playlists ?? [])];
   const paths = new Set();
+  const fading=new Set();
+  for (const playlist of playlists) {
+    if(playlist.getFlag?.(ID,'ambience'))continue;
+    for(const track of playlistSounds(playlist))if(track.playing && track.sound)fading.add(track.sound);
+  }
+  stopManagedSounds(fading);
   for (const playlist of playlists) {
     const ambience = playlist?.getFlag?.(ID, "ambience") === true;
     const sounds = playlistSounds(playlist);
+    if(!ambience && sounds.some(track=>track.playing && Number.isFinite(track.fadeDuration))){
+      await stopPlaylist(playlist);
+      continue;
+    }
     for (const sound of sounds) if (sound?.path) paths.add(String(sound.path));
     // Ambience layers can keep a Howl playing after the document flag is cleared.
     const live = sounds.filter(sound => {
@@ -1176,7 +1220,7 @@ async function stopEverySound() {
       }
     }
   }
-  stopManagedSounds();
+  stopManagedSounds(fading);
   render();
 }
 async function setAmbienceVolumes() {
@@ -1205,10 +1249,10 @@ async function run(type, config) {
     const p = game.playlists.get(config.playlist);
     if (!p) throw new Error("The saved playlist no longer exists.");
     if (!p.sounds.size) throw new Error("Add tracks to this playlist before starting it.");
-    for (const music of game.playlists.filter(m => !m.getFlag(ID,"ambience") && (m.playing || m.sounds.some(s => s.playing || s.pausedTime)))) await music.stopAll();
+    for (const music of game.playlists.filter(m => !m.getFlag(ID,"ambience") && (m.playing || m.sounds.some(s => s.playing || s.pausedTime)))) await stopPlaylist(music);
     await p.update({mode:CONST.PLAYLIST_MODES.SHUFFLE});
     await p.updateEmbeddedDocuments("PlaylistSound", p.sounds.map(s => ({ _id:s.id, volume:config.volume })), {diff:false});
-    await p.playAll(); notify(`Playing ${p.name}.`);
+    await withMusicFade(p,playlistSounds(p),()=>p.playAll()); notify(`Playing ${p.name}.`);
   }
   if (type === "ambience") {
     const mix = String(config.name ?? "").trim();
@@ -1280,7 +1324,7 @@ async function playlistForm() {
   const playlists = game.playlists.filter(p => !p.getFlag(ID,"ambience"));
   if (!playlists.length) throw new Error("Create a playlist in Foundry first.");
   const last = state.last.playlist ?? { volume:volumeFromPercent(65) };
-  const choices = option("", "Choose a playlist", "") + playlists.map(p => option(p.id, p.name, "")).join("");
+  const choices = option("", "Choose a playlist", "") + playlists.map(p => option(p.id, playlistPath(p), "")).join("");
   const result = await form("Add Playlist",label("Playlist",select("playlist",choices)) + label("Volume (%)",input("volume",percentFromVolume(last.volume),'type="number" min="0" max="100" required')) , [["add","Add"]], {validate(data) {
     if (!data.get("playlist")) return {field: "playlist", message: "Choose a playlist."};
     return percentIssue(data.get("volume"));
@@ -1303,9 +1347,8 @@ async function ambienceForm() {
   if (!playable.length) return;
   const ambiencePercent = Number.isFinite(Number(state.last?.ambienceVolume)) ? Number(state.last.ambienceVolume) : 40;
   const layers = playable.map((file, i) => {
-    const fileName = file.path.split("/").pop();
     const fieldId = `ml-game-master-ambience-file-${i}`;
-    return `<div class="gm-ambience-layer"><input class="gm-ambience-check" type="checkbox" name="file" id="${fieldId}" value="${i}"><label class="gm-ambience-name" for="${fieldId}">${e(fileName)}</label><button type="button" class="ml-icon-button ml-help-button" data-tooltip="${e(file.path)}" data-tooltip-direction="LEFT" aria-label="${e(file.path)}"><i class="fa-solid fa-circle-question" aria-hidden="true"></i></button><label class="gm-ambience-volume"><span>${e("Volume (%)")}</span>${input(`volume${i}`, ambiencePercent, 'type="number" min="0" max="100" required')}</label></div>`;
+    return `<div class="gm-ambience-layer"><input class="gm-ambience-check" type="checkbox" name="file" id="${fieldId}" value="${i}"><label class="gm-ambience-name" for="${fieldId}">${e(file.path)}</label><button type="button" class="ml-icon-button ml-help-button" data-tooltip="${e(file.path)}" data-tooltip-direction="LEFT" aria-label="${e(file.path)}"><i class="fa-solid fa-circle-question" aria-hidden="true"></i></button><label class="gm-ambience-volume"><span>${e("Volume (%)")}</span>${input(`volume${i}`, ambiencePercent, 'type="number" min="0" max="100" required')}</label></div>`;
   }).join("");
   const result = await form("Add Ambience", `${label("Name", input("name", "", 'id="ml-game-master-ambience-name"'))}<fieldset class="ml-stack"><legend>Layers and volume (%)</legend>${layers}</fieldset>`, [["add", "Add"]], {validate(data) {
     if (!String(data.get("name") ?? "").trim()) return {field: "name", message: "Name your ambience before adding it."};

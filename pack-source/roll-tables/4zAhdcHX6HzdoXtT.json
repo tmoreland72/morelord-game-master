@@ -52,7 +52,7 @@
       "_id": "0p1tlsNP6DmfpgbL",
       "name": "Short Circuit",
       "img": "https://assets.forge-vtt.com/bazaar/core/icons/svg/d20-black.svg",
-      "description": "<p>Until the next rest, the spell is cast, however, this and all spells cast inflicts 1 point of psychic damage per level of the the spell to the caster - half damage on successful saving throw.</p>",
+      "description": "<p>Until the next rest, the spell is cast, however, this and all spells cast inflicts 1 point of psychic damage per level of the the spell to the caster - half damage on successful saving throw.</p><p>Choose the applicable save: [[/save str dex con int wis cha]]</p>",
       "drawn": false,
       "flags": {
         "gatherer": {
@@ -90,7 +90,7 @@
       "_id": "uo0qszMQYRXtGjPN",
       "name": "Mirror Feedback",
       "img": "https://assets.forge-vtt.com/bazaar/core/icons/svg/d20-black.svg",
-      "description": "<p>For the next minute, the energy committed by casting spells is split between target and caster, each suffering half the effects and taking half damage or half duration as applicable. The caster can attempt to make a spell saving throw to avoid effects.</p>",
+      "description": "<p>For the next minute, the energy committed by casting spells is split between target and caster, each suffering half the effects and taking half damage or half duration as applicable. The caster can attempt to make a spell saving throw to avoid effects.</p><p>Choose the applicable save: [[/save str dex con int wis cha]]</p>",
       "drawn": false,
       "flags": {
         "gatherer": {
@@ -109,7 +109,7 @@
       "_id": "Sp9KdOzSEXR8RcwK",
       "name": "Misguided",
       "img": "https://assets.forge-vtt.com/bazaar/core/icons/svg/d20-black.svg",
-      "description": "<p>For the next minute, rolling a 1 or 2 on a [[1d6]] will cause spells to avoid the intended target and jumps to the nearest random target instead. If there are no valid targets, the spell effects become inverted. The caster can attempt to make a successful saving throw to cancel the spell before it's release. The spell slot is still consumed.</p>",
+      "description": "<p>For the next minute, rolling a 1 or 2 on a [[/roll 1d6]] will cause spells to avoid the intended target and jumps to the nearest random target instead. If there are no valid targets, the spell effects become inverted. The caster can attempt to make a successful saving throw to cancel the spell before it's release. The spell slot is still consumed.</p><p>Choose the applicable save: [[/save str dex con int wis cha]]</p>",
       "drawn": false,
       "flags": {
         "gatherer": {
@@ -166,7 +166,7 @@
       "_id": "MX2AkTyAAkLVd6W5",
       "name": "Blowback",
       "img": "https://assets.forge-vtt.com/bazaar/core/icons/svg/d20-black.svg",
-      "description": "<p>Until the next short or long rests, casting spells does [[1d4]] psychic damage to caster. Caster can perform saving throws to reduce damage.</p>",
+      "description": "<p>Until the next short or long rests, casting spells does [[/roll 1d4]] psychic damage to caster. Caster can perform saving throws to reduce damage.</p><p>Choose the applicable save: [[/save str dex con int wis cha]]</p>",
       "drawn": false,
       "flags": {
         "gatherer": {

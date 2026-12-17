@@ -29,7 +29,7 @@
       "_id": "O1FKj2yjFMNZUjwR",
       "name": "Dominating",
       "img": "https://assets.forge-vtt.com/bazaar/core/icons/svg/d20-black.svg",
-      "description": "<p>Any saving throws induced by the spell are at disadvantage.</p>",
+      "description": "<p>Any saving throws induced by the spell are at disadvantage.</p><p>Choose the applicable save: [[/save str dex con int wis cha]]</p>",
       "drawn": false,
       "flags": {},
       "documentUuid": null
@@ -149,7 +149,7 @@
       "_id": "vx8rEfzyBqWdL7I5",
       "name": "Rout",
       "img": "https://assets.forge-vtt.com/bazaar/core/icons/svg/d20-black.svg",
-      "description": "<p>Target must make a CHA saving throw (DC 15) or flee the battlefield. Sucess and the target is Frightened of the caster.</p>",
+      "description": "<p>Target must make a [[/save ability=cha dc=15]] or flee the battlefield. Sucess and the target is &Reference[condition=frightened] of the caster.</p>",
       "drawn": false,
       "flags": {},
       "documentUuid": null

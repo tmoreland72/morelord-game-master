@@ -41,7 +41,8 @@ test('a tray action re-enables its button and shows a notification when it fails
 });
 
 test('Add Playlist starts the chosen playlist at the dialog volume', async () => {
-  const fn = source.slice(source.indexOf('async function run(type, config)'), source.indexOf('async function ambienceForm'));
+  const fn = source.slice(source.indexOf('function playlistPath('),source.indexOf('function soundPath('))
+    + source.slice(source.indexOf('function playlistSounds('),source.indexOf('async function ambienceForm'));
   const writes = [];
   const played = [];
   const stopped = [];

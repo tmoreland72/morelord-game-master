@@ -273,7 +273,7 @@ test('a saved ambience button still plays its full path after migration', async 
   assert.equal(created.length, createdBeforeBlank);
 });
 
-test('the ambience picker and settings dialog use folder paths and relative labels', () => {
+test('the ambience picker and settings dialog use full file paths', () => {
   const source = readFileSync(new URL('../scripts/main.mjs', import.meta.url), 'utf8');
   const form = source.slice(source.indexOf('async function ambienceForm'), source.indexOf('export async function requestCheck'));
   const settings = source.slice(source.indexOf('function ambienceFolderRow'), source.length);
@@ -287,7 +287,7 @@ test('the ambience picker and settings dialog use folder paths and relative labe
   assert.doesNotMatch(form, /throw new Error\("Select at least one sound/);
   assert.doesNotMatch(form, /ambienceNameFromPath/);
   assert.doesNotMatch(form, /join\(" \+ "\)/);
-  assert.match(form, /const fileName = file\.path\.split\("\/"\)\.pop\(\)/);
+  assert.match(form, /class="gm-ambience-name"[^>]*>\$\{e\(file\.path\)\}/);
   assert.doesNotMatch(form, /name="name\$\{i\}"/);
   assert.match(form, /data-tooltip="\$\{e\(file\.path\)\}"/);
   assert.match(form, /aria-label="\$\{e\(file\.path\)\}"/);

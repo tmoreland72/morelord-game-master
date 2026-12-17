@@ -59,7 +59,7 @@
       "_id": "MmUoXEJdgals0In0",
       "name": "Slip",
       "img": "https://assets.forge-vtt.com/bazaar/core/icons/svg/d20-black.svg",
-      "description": "<p>Attacker must make a DEX saving throw (DC 15) or become prone. Success and they make no further actions this round(including bonus actions, free actions, or reactions). The opponent has advantage on the next strike on the attacker.</p><p></p>",
+      "description": "<p>Attacker must make a [[/save ability=dex dc=15]] or become &Reference[condition=prone]. Success and they make no further actions this round(including bonus actions, free actions, or reactions). The opponent has advantage on the next strike on the attacker.</p><p></p>",
       "drawn": false,
       "flags": {},
       "documentUuid": null
@@ -89,7 +89,7 @@
       "_id": "Sp9KdOzSEXR8RcwK",
       "name": "Dropped",
       "img": "https://assets.forge-vtt.com/bazaar/core/icons/svg/d20-black.svg",
-      "description": "<p>Attacker must make a STR saving throw (DC 15) or drop their weapon. Success and the next strike at the opponent is ad disadvantage while the opponent has advantage on their next strike on attacker.</p>",
+      "description": "<p>Attacker must make a [[/save ability=str dc=15]] or drop their weapon. Success and the next strike at the opponent is ad disadvantage while the opponent has advantage on their next strike on attacker.</p>",
       "drawn": false,
       "flags": {},
       "documentUuid": null
@@ -104,7 +104,7 @@
       "_id": "rCG5JWhGy7iwQhqf",
       "name": "Crisis of Confidence",
       "img": "https://assets.forge-vtt.com/bazaar/core/icons/svg/d20-black.svg",
-      "description": "<p>Attacker must make a CHR saving throw (DC 15) or become Frightened of their opponent. Attacker can perform saving throw each round to shake off the condition. Opponent has advantage on their next strike at the attacker.</p>",
+      "description": "<p>Attacker must make a [[/save ability=cha dc=15]] or become &Reference[condition=frightened] of their opponent. Attacker can repeat the [[/save ability=cha dc=15]] each round to shake off the condition. Opponent has advantage on their next strike at the attacker.</p>",
       "drawn": false,
       "flags": {},
       "documentUuid": null
@@ -149,7 +149,7 @@
       "_id": "vx8rEfzyBqWdL7I5",
       "name": "Strained",
       "img": "https://assets.forge-vtt.com/bazaar/core/icons/svg/d20-black.svg",
-      "description": "<p>Attacker takes [[/roll d4]] muscle damage reducing Strength by that amount for the rest of the combat.</p>",
+      "description": "<p>Attacker takes [[/roll 1d4]] muscle damage reducing Strength by that amount for the rest of the combat.</p>",
       "drawn": false,
       "flags": {},
       "documentUuid": null

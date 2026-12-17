@@ -44,11 +44,46 @@ Right-click a pin to run it on load for you, or, as a GM, for everyone in the wo
 
 ## Sound
 
-Start a playlist or a saved ambience, set every track's volume at once, and stop what is playing from **Now Playing**. When you add ambience, type a name for the whole mix. The Name field starts empty. Add with an empty name warns and leaves the dialog open, with your layers and volumes still selected, and puts the cursor in Name. Saved playlist and ambience buttons fill the column, with delete at the right end of the same row. Add Playlist and Add Ambience are accent buttons of that same width. Now Playing lists each layer by its file name, with the mix name underneath. **Stop All Sound** stops music, ambience, and anything else Foundry still has playing.
+**Add Playlist** lists each playlist by its complete Foundry folder path. Choose **Playlist**, set **Volume (%)** from 0 to 100 (initially 65, then the last value), and click **Add** to save it and start shuffled playback. Starting a playlist fades out the previous music and fades in the new music. **Stop**, **Stop Music**, and **Stop All Sound** fade out music too. Game Master uses the track or playlist fade when set, otherwise one second.
+
+**Add Ambience** lists each audio file by full path. Enter a **Name**, select one or more files under **Layers and volume (%)**, and set each **Volume (%)** from 0 to 100 (initially 40 or the last ambience setting). **Add** saves the mix. Click its card to start the layers. Hover over a saved card in Sound, Favorites, or Scenes to see the playlist path or every file path in the mix.
+
+Use the heart or right-click **Favorite / Unfavorite** on a sound card. **Stop All Sound** appears automatically in Favorites while at least one saved playlist or ambience mix is favorited. Removing the last sound favorite removes that shortcut.
+
+**Now Playing** lists tracks and ambience layers with volume sliders. **Stop** stops one track or layer. **Stop Music** and **Stop Ambience** stop their respective categories. **Stop All Sound** stops all playback. **Set All Track Volumes** applies **All track volumes (%)** (0–100, initially 25) to playing and stopped music tracks. **Set Ambience Volumes** applies **Ambience volume (%)** (0–100, initially 40) to playing layers.
 
 ## Triggers
 
-Triggers react to moments in play, such as a Wild Magic surge check after a Sorcerer spell, Sneak Attack damage on a qualifying hit, Lucky Finds after combat, or a World Clock that advances time. Each trigger card shows when it runs and what it does. Turn each trigger on or off with its play and pause control to suit your table. All automatic trigger rolls and results are public: Hunter's Mark, Sneak Attack, Wild Magic Surge, Volatile Magic, Critical Hit, Critical Fumble, Item Use — Roll Table, Lucky Finds, and Ammunition Recovery. This applies even if the triggering attack or spell was private or blind. World Clock advances time without rolling dice. Manually sent roll requests keep their separate **Blind roll** option. Existing chat messages keep their original visibility. Refresh connected clients after updating. Triggers keep running while the screen is closed. GM Settings can hide a trigger card or change the order; hiding one does not pause it.
+Triggers react to moments in play, such as a Wild Magic surge check after a Sorcerer spell, Sneak Attack damage on a qualifying hit, Lucky Finds after combat, or a World Clock that advances time. Each trigger card shows when it runs and what it does. Turn each trigger on or off with its play and pause control to suit your table. When a started combat ends, **Lucky Finds** rolls the world table once and whispers the result to GMs only. These automatic trigger rolls and results are public: Hunter's Mark, Sneak Attack, Wild Magic Surge, Volatile Magic, Critical Hit, Critical Fumble, Item Use — Roll Table, and Ammunition Recovery. This applies even if the triggering attack or spell was private or blind. World Clock advances time without rolling dice. Manually sent roll requests keep their separate **Blind roll** option. Existing chat messages keep their original visibility. Refresh connected clients after updating. Triggers keep running while the screen is closed. GM Settings can hide a trigger card or change the order; hiding one does not pause it.
+
+### Critical Hit and Critical Fumble
+
+The public chat card shows the table result. Only GMs see its effect controls. On **Critical Hit - Melee** and **Critical Hit - Ranged**, a roll of 1 is **Devastating**. Maximum damage applies to the critical hit. Resolve that damage manually.
+
+Click a die formula to roll it. For a saving throw, select the creature's token and click the save link. The GM can roll for a disconnected player this way. Use the listed DC where provided. When the result leaves the ability or DC open, the GM determines them and clicks the appropriate ability. Click **Prone**, **Grappled**, or **Frightened** to read its rule, or drag the condition name onto a token to apply the standard condition. Use the GM effect button instead for a result-specific duration.
+
+**Attacker** uses the original attacker. **Target** uses the GM’s one currently targeted token, or the original attack’s single target if the GM has none targeted. Target one token when the original target is ambiguous. Check the recipient and click **Apply** or **Cancel**. For a saving throw, resolve it first and choose the matching outcome. Each control applies once per actor while that effect is present. Remove effects from the actor’s Effects tab when their stated end condition occurs unless they expire automatically.
+
+| Control | What it does |
+| --- | --- |
+| **Apply Prone**, **Failure · Prone**, **Success · Frightened**, **Failure · Frightened**, **Apply Grappled** | Adds the named condition. Grappled expires at the start of the attacker’s next turn in combat. Resolve escape, fear saves, and standing up separately. |
+| **Collide · Advantage after Unarmed Strike** | Applies a temporary effect to the original opponent, even if the GM has since changed targets. If the original target is missing, target the opponent before applying. Have the opponent target only the fumbler. The first Unarmed Strike against the fumbler leaves the effect in place. The following attack against the fumbler gets Advantage and clears it. If the opponent skips the Unarmed Strike, the next non-unarmed attack against the fumbler gets Advantage. |
+| **Half AC vs. Attacker** | Chink in Defenses halves the target AC used by the original attacker’s single-target attack rolls, rounding down. Clears when damage from that attacker is applied through D&D 5e. |
+| **Apply Wide Open** | Subtracts the target’s current positive Dexterity contribution to AC and gives attacks against that single target Advantage. Remove when the target takes an action. |
+| **Apply Half Speed**, **Success · Half Speed** | Halves movement until the end of the current turn for Distracted or the start of the next turn for Slipped. Enforce action restrictions manually. |
+| **Reduce Strength**, **Reduce Dexterity** | For Strained, enter the result in **Rolled 1d4** (1–4) and apply the reduction until combat ends. |
+| **Thrown · Reduce Dexterity** | For Damaged with a thrown weapon, enter **Rolled 1d2** (1 or 2). The reduction lasts until combat ends. |
+| **Apply Bleeding** | Wound rolls 1d4 and Cut rolls 1d2 in chat at the start of the affected combatant’s turns. Apply the damage manually. The effect expires at combat end. |
+| **Next Attack · Advantage**, **Next Attack · Disadvantage**, **Next Spell Attack · Advantage** | Sets the indicated roll mode and clears after the next matching attack roll. Marksman also expires at combat end. |
+| **Next Attack vs. Target**, **Next Attack vs. Attacker**, **Next Attack vs. Attacker · Advantage**, **Next Attack vs. Attacker · Disadvantage** | Applies the result’s Advantage or Disadvantage against the named opponent only. Target that opponent alone. Each side of a paired result has its own control. For Dropped, use these only on a successful save. |
+| **Advantage vs. Target**, **Weapon Disadvantage**, **Spell Attack Disadvantage** | Applies to the marked opponent, the original weapon, or spell attacks respectively. Marked clears on an attack against a different single target. Remove it manually if line of sight breaks. Remove Bent when the weapon is straightened. |
+| **Add Reminder** | Adds a visible Active Effect with the table instructions. The GM handles its mechanics, including spell redirection, spell slot costs, and other situational outcomes. |
+
+**Automatic expiry** uses the combat tracker, world clock and D&D 5e rest actions. Fizzle lasts through the end of the next round. Drained ends at the end of the affected creature's next turn. Mirror Feedback and Misguided last one minute. Short Circuit, Blowback and the Damaged reminder clear on a Short or Long Rest. Unstable clears on a Long Rest.
+
+Crisis of Confidence ends on a successful spell attack or Long Rest for a spellcaster, or on damage from the original weapon or combat end for a ranged weapon. Intimidating clears when the caster takes damage. If you edit HP directly, the attack has no recorded outcome, or the damage source is missing, check the Effects tab and remove any effect whose end condition was met.
+
+Resolve any remaining instructions on the card manually, including extra attacks, movement, item drops, saving throws, and damage adjustments. A result with no persistent effect may have no controls.
 
 ## Cheat Sheet
 

@@ -1,0 +1,16 @@
+{
+  "world": "dev1",
+  "foundry": "14.371",
+  "dnd5e": "6.1.2",
+  "results": [
+    {
+      "id": "game-master.collide-counter",
+      "status": "pass",
+      "durationMs": 13588
+    }
+  ],
+  "errors": [
+    "TypeError: Cannot read properties of undefined (reading 'querySelector')\n[Detected 1 package: system:dnd5e(6.1.2)]\n    at CalendarHUD.renderCore (http://127.0.0.1:31400/systems/dnd5e/dnd5e.mjs:4245:18)\n    at CalendarHUD.onUpdateWorldTime (http://127.0.0.1:31400/systems/dnd5e/dnd5e.mjs:4336:50)\n    at Object.fn (http://127.0.0.1:31400/systems/dnd5e/dnd5e.mjs:99125:57)\n    at #call (http://127.0.0."
+  ],
+  "notes": "Disposable unlinked opponent, real token icon, and native D20 rolls. Isolated V2 attack hooks from visibility modifiers on hidden test tokens."
+}
