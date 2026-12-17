@@ -1,4 +1,5 @@
 import {ID, escapeHTML as e} from './core.mjs';
+import {temporaryEffectData} from '../../morelord-core/scripts/services/reminder-effects.js';
 
 // The table row, never arbitrary chat data, determines the allowed changes.
 const hit = {
@@ -116,11 +117,7 @@ export function prepareCriticalAttack(config,dialog,message) {
 
 // D&D 5e skips automatic expiry for effects carrying its manual temporary flag.
 export function temporaryCriticalEffect(data) {
-  const timed=Boolean(data.duration?.expiry) || Number.isFinite(data.duration?.value);
-  data.flags??={};
-  data.flags.dnd5e={...data.flags.dnd5e,isTemporary:!timed};
-  data.showIcon=CONST.ACTIVE_EFFECT_SHOW_ICON.ALWAYS;
-  return data;
+  return temporaryEffectData(data);
 }
 
 export function createCriticalEffect(actor,data,combat=game.combat) {

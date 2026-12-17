@@ -1,0 +1,13 @@
+{
+  "world": "dev1",
+  "foundry": "14.371",
+  "system": "6.1.2",
+  "results": [
+    {
+      "id": "game-master.all-mutations-audit",
+      "status": "pass",
+      "durationMs": 23624
+    }
+  ],
+  "errors": []
+}

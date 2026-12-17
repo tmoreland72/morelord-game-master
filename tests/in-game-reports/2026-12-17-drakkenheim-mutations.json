@@ -1,0 +1,17 @@
+{
+  "world": "dev1",
+  "foundry": "14.371",
+  "system": "6.1.2",
+  "results": [
+    {
+      "id": "game-master.drakkenheim-contamination-mutation",
+      "status": "pass",
+      "durationMs": 23161
+    },
+    {
+      "id": "game-master.mutation-rendered-chat-roll",
+      "status": "pass"
+    }
+  ],
+  "errors": []
+}

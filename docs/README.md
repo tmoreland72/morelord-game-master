@@ -14,7 +14,7 @@ Morelord Game Master is free. Every DM needs a screen. This one lives inside Fou
 
 ## Setup
 
-Requires Foundry VTT v14 or newer, the D&D 5e system 6.0 or newer, and Morelord Core 0.11.1 or newer. Enable Core and Game Master in your world. Delerium Search also needs one of `drakkenheim-core`, `drakkenheim-monsters`, or `drakkenheim-scgd` active.
+Requires Foundry VTT v14 or newer, the D&D 5e system 6.0.3 or newer, and Morelord Core 0.12.0 or newer. Enable Core and Game Master in your world. Delerium Search also needs one of `drakkenheim-core`, `drakkenheim-monsters`, or `drakkenheim-scgd` active.
 
 As a GM, click the **Game Master** handle at the bottom of the screen, or press **Alt+G**. You can change the shortcut in Foundry's keybinding settings. The screen opens as a tray above the canvas and ordinary Foundry windows, with dialogs above the tray, so you can keep working while it is open.
 
@@ -55,6 +55,46 @@ Use the heart or right-click **Favorite / Unfavorite** on a sound card. **Stop A
 ## Triggers
 
 Triggers react to moments in play, such as a Wild Magic surge check after a Sorcerer spell, Sneak Attack damage on a qualifying hit, Lucky Finds after combat, or a World Clock that advances time. Each trigger card shows when it runs and what it does. Turn each trigger on or off with its play and pause control to suit your table. When a started combat ends, **Lucky Finds** rolls the world table once and whispers the result to GMs only. These automatic trigger rolls and results are public: Hunter's Mark, Sneak Attack, Wild Magic Surge, Volatile Magic, Critical Hit, Critical Fumble, Item Use — Roll Table, and Ammunition Recovery. This applies even if the triggering attack or spell was private or blind. World Clock advances time without rolling dice. Manually sent roll requests keep their separate **Blind roll** option. Existing chat messages keep their original visibility. Refresh connected clients after updating. Triggers keep running while the screen is closed. GM Settings can hide a trigger card or change the order; hiding one does not pause it.
+
+### Drakkenheim Mutation
+
+**Drakkenheim Mutation** appears on **Triggers** when Drakkenheim Core, Monsters of Drakkenheim, or Sebastian Crowe’s Guide to Drakkenheim is active. It starts paused. Click **Enable trigger** to start new checks and **Pause trigger** to stop them. GM Settings can hide or reorder its card; hiding it does not pause it. No additional Foundry Game Settings are added.
+
+The trigger watches a world character’s native Drakkenheim contamination value, including the standard and Tidy character sheets. Each gained level creates a public **Mutation Check · Contamination N · 1d6** chat request. Increasing contamination from 1 to 3 creates checks against 2 and 3. Lowering contamination creates no d6 request. Each lost level instead removes one randomly selected managed mutation, including its reminder and granted feature. Losing multiple levels removes that many distinct mutations, up to the number the character has. Unlinked token copies are excluded. A higher d6 result avoids mutation; an equal or lower result rolls the installed **Mutations** table, which must be allowed in D&D 5e **Configure Sources**.
+
+The eligible player can click **Roll**, and any GM can roll for the character, including after a disconnect. The threshold is saved when contamination is gained. Outcomes are saved before application so retrying a saved result does not reroll it or add another copy. A mutation already recorded by name on the character’s effects or features is rerolled. **Rampant Mutation!** draws two distinct new mutations, ignoring further Rampant results and duplicates. If only one new mutation remains it grants that one; if none remain the result says no further new mutations are available.
+
+Every one of the nineteen character mutations creates a named, visible **temporary Active Effect** with the full source wording, including any four-level consequences. It also creates a feature with that description. Reminder effects have no timed expiry: they remain until contamination reaches zero or the GM removes them. Rampant Mutation is the table procedure that grants two mutations, rather than a twentieth character mutation.
+
+| Mutation | Mechanical automation and reminder coverage |
+| --- | --- |
+| Rasping | Full reminder of gurgling speech and inability to speak at four levels. Speech and component restrictions require GM adjudication. |
+| Wasting | Full reminder, including the source’s clickable 2d6 roll. Cosmetic losses require GM narration. |
+| Rotting | Full reminder of the cosmetic changes and four-level consequences. |
+| Molting | Full reminder of the cosmetic changes and four-level consequences. |
+| Shedding | Full reminder of hair loss and four-level consequences. |
+| Lambent Glow | Updates the Prototype Token and linked scene tokens’ light fields: dim 10 feet below four contamination levels; bright 30 feet at four or more. Stronger existing light is preserved, and prior settings return when the mutation is lost or disabled. |
+| Ocular Tumors | Full reminder; native token sight angle becomes 360 degrees at four or more contamination levels. |
+| Spiked Growths | Native 1d10 Piercing damage activity. Use it at the start of the character’s turn for creatures they are grappling. |
+| Aquatic Adaptation | Swim speed at least equal to walking speed. The full reminder covers underwater breathing and the four-level restriction to water breathing, with one hour of breath outside water. |
+| Amorphous Form | Full reminder of movement through a six-inch opening without squeezing. The GM handles passage through Foundry walls and collision boundaries. |
+| Chitinous Skin | +1 AC below four contamination levels; +2 at four or more. |
+| Cyclopean Vision | Native Intelligence ranged spell attack dealing 2d6 Radiant damage. |
+| Spatial Displacement | Links the actual allowed 2024 **Misty Step** spell and supplies a native **Misty Step** casting activity. Uses equal current contamination levels and recover on a Long Rest. Casting consumes a mutation use, rather than a spell slot. |
+| Tentacled Limb | Native effects add 5 feet to melee attack activities, including existing Reach weapons, melee spell attacks, and unarmed attacks. In combat the increase applies on the character’s turn and is disabled on other turns. Ranged attacks and stored weapon statistics are preserved. |
+| Spider Climb | Climb speed at least equal to walking speed; full reminder covers difficult surfaces, ceilings, and no required ability check. |
+| Whispering Voices | Telepathy range of at least 10 feet, increasing to 60 feet at four or more, with the full reminder about how the voice is perceived. |
+| Belly Maw | Native Strength unarmed attack dealing 1d6 + Strength modifier Piercing damage. |
+| Eyeless Sight | Blindsight of at least 10 feet, increasing to 30 feet at four or more. The reminder includes blindness beyond that radius; the GM adjudicates other vision sources. |
+| Arcane Blood | Adds a slot of the highest available spell level, capped at fifth level; doubles the added slots at four or more contamination levels. Characters without slots instead gain maximum HP equal to character level, doubled at four or more. Current HP is not healed. |
+
+**Spatial Displacement** requires an allowed source containing the 2024 **Misty Step** spell. The mutation’s linked casting activity checks Configure Sources before casting. The reminder is still created if the spell is unavailable; enabling an appropriate source restores its link and casting activity. Disabling the Spatial Displacement effect prevents its mutation casting activity.
+
+**Lambent Glow** updates the stored **Dim Light** and **Bright Light** values, so Token Configuration reflects the glow. Newly placed linked tokens inherit it. For example, prior light of dim 2 feet and bright 1 foot becomes dim 10 feet and bright 1 foot, then returns to 2/1 when the mutation is removed. Later manual lighting changes are preserved.
+
+Damage activities do not select targets or subtract HP automatically. Narrative consequences, breathing, speech, narrow passages, and vision beyond the blindsight radius remain explicitly recorded reminders for GM adjudication.
+
+Random mutation loss and effect scaling continue when contamination changes while the trigger is paused. A public **Mutation lost** card names the removed mutation and shows the random selection roll when more than one choice exists. The saved selection is reused after an interrupted operation, so retries cannot remove another mutation. At zero contamination, Game Master removes its mutation effects, features, cached mutation spell, and reach effects and restores the ordinary slot/HP limits. Unrelated character data and independently imported mutations are preserved. Resolving a pending check after contamination is cleared applies no mutation. Pausing the trigger or losing access does not remove campaign data.
 
 ### Critical Hit and Critical Fumble
 

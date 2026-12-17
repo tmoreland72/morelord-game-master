@@ -61,7 +61,10 @@ export function createTriggerRuntime({resolve = uuid => fromUuid(uuid), hooks = 
       const entry = {trigger, signature: JSON.stringify(trigger), active: true, hooks: [], timers: []};
       running.set(trigger.id, entry);
       try {
-        const macro = await resolve(trigger.macroUuid ?? triggerMacroUuid(trigger.kind));
+        let macro = await resolve(trigger.macroUuid ?? triggerMacroUuid(trigger.kind));
+        // A running Foundry server may still have the previous macros pack open.
+        // Use the same managed command in a temporary native Macro until the next pack rebuild.
+        if (!macro && trigger.kind === "drakkenheim-mutation") macro = new CONFIG.Macro.documentClass({name:trigger.name,type:"script",command:managedTriggerCommand(trigger.kind)});
         if (!current(entry)) { stop(trigger.id); continue; }
         if (macro?.documentName !== 'Macro' || macro.type !== 'script' || !macro.canExecute)
           throw new Error(`${trigger.name}: its script macro is unavailable. Restart Foundry after installing the Macros pack.`);

@@ -1414,6 +1414,7 @@ export async function addTrigger({name,actorId,itemId,tableId,tableUuid,kind="it
   render();return trigger;
 }
 function triggerScope(trigger) {
+  if (trigger.kind === "drakkenheim-mutation") return "Any character · Drakkenheim";
   if (["critical-hit","critical-fumble"].includes(trigger.kind)) return "Any character or NPC";
   if (trigger.kind === "ammo-recovery") return "Characters in combat";
   if (trigger.kind === "world-clock") return "World time";
@@ -1425,6 +1426,7 @@ function triggerScope(trigger) {
   return game.actors.get(trigger.actorId)?.name ?? trigger.actorName;
 }
 function triggerWhen(trigger) {
+  if (trigger.kind === "drakkenheim-mutation") return "A character gains a contamination level";
   if (trigger.kind === "critical-hit") return "An attack roll is a native critical hit";
   if (trigger.kind === "critical-fumble") return "An attack roll is a native critical fumble";
   if (trigger.kind === "ammo-recovery" || trigger.kind === "lucky-find") return "A started combat ends";
@@ -1436,6 +1438,7 @@ function triggerWhen(trigger) {
   return `Uses ${trigger.itemName}`;
 }
 function triggerThen(trigger) {
+  if (trigger.kind === "drakkenheim-mutation") return "Request d6 for each gained level; equal or lower draws Mutations and applies character effects";
   if (["critical-hit","critical-fumble"].includes(trigger.kind)) return "Roll the matching melee, ranged, or magic table publicly in chat";
   if (trigger.kind === "ammo-recovery") return "Return half the ammunition spent, rounded down per character and ammunition stack";
   if (trigger.kind === "world-clock") return `Add ${trigger.gameMinutes ?? 10} game minutes every ${trigger.realMinutes ?? 1} real minutes. Combat adds 6 seconds per round when it ends.`;
@@ -1449,7 +1452,7 @@ function triggerThen(trigger) {
 function triggerCards() {
   const triggers = state?.triggers ?? [];
   const byId = new Map(triggers.map(trigger => [trigger.id, trigger]));
-  return readLayout("triggers").map(id => byId.get(id)).filter(Boolean).map(trigger => {
+  return readLayout("triggers").map(id => byId.get(id)).filter(trigger => trigger && (trigger.kind !== "drakkenheim-mutation" || drakkenheimContentActive())).map(trigger => {
     const status = triggerStatus(trigger.id);
     const running = Boolean(trigger.enabled);
     const name = trigger.name ?? "";

@@ -1,5 +1,5 @@
 export const TRIGGER_MACROS = {
-  sorcerer:'WildMagicSurge01', volatile:'VolatileMagic001', sneak:'SneakAttack00001', 'hunters-mark':'HuntersMark00001', item:'ItemUseTable0001',
+  'drakkenheim-mutation':'DrakMutation0001', sorcerer:'WildMagicSurge01', volatile:'VolatileMagic001', sneak:'SneakAttack00001', 'hunters-mark':'HuntersMark00001', item:'ItemUseTable0001',
   'ammo-recovery':'AmmoRecovery0001', 'lucky-find':'LuckyFinds000001', 'world-clock':'WorldClock000001',
   'critical-hit':'CriticalHit00001', 'critical-fumble':'CriticalFumble01'
 };
@@ -14,7 +14,7 @@ export const CRITICAL_TABLES = {
   'critical-fumble': {melee:'m6yM1hyKtwjVf2Te',ranged:'Cgiccgaz84ZJzWt0',magic:'4zAhdcHX6HzdoXtT'}
 };
 export function defaultTriggers() {
-  const names = {sorcerer:'Wild Magic Surge',volatile:'Volatile Magic',sneak:'Sneak Attack','hunters-mark':"Hunter's Mark",item:'Item Use — Roll Table','ammo-recovery':'Ammunition Recovery','lucky-find':'Lucky Finds','world-clock':'World Clock','critical-hit':'Critical Hit','critical-fumble':'Critical Fumble'};
+  const names = {'drakkenheim-mutation':'Drakkenheim Mutation',sorcerer:'Wild Magic Surge',volatile:'Volatile Magic',sneak:'Sneak Attack','hunters-mark':"Hunter's Mark",item:'Item Use — Roll Table','ammo-recovery':'Ammunition Recovery','lucky-find':'Lucky Finds','world-clock':'World Clock','critical-hit':'Critical Hit','critical-fumble':'Critical Fumble'};
   return Object.keys(TRIGGER_MACROS).filter(kind => kind !== 'item').map(kind => ({
     id:kind==='sorcerer'?'wild-magic-surge':kind==='volatile'?'volatile-magic':kind==='sneak'?'sneak-attack':kind,
     kind,name:names[kind],enabled:false,macroUuid:triggerMacroUuid(kind),

@@ -1,3 +1,4 @@
+import { finishMutation } from "./drakkenheim-mutations.mjs";
 import { deleriumSearchSummary as searchSummary } from "../../morelord-core/scripts/ui/delerium-search-summary.js";
 import { afterDiceAnimation } from "../../morelord-core/scripts/services/dice-animation.js";
 import { canRollForActor, markRollCompleted, isRollSubmitted, submitChatRoll } from "../../morelord-core/scripts/services/chat-roll-requests.js";
@@ -6,7 +7,7 @@ import { HOARD_BANDS, addHoardCoins, commitHoardStep, emptyHoardState, grantHoar
 
 export const core = () => {
   const api = game.modules.get("morelord-core")?.active && globalThis.MorelordCore;
-  if (!api?.socket?.createChannel || !api.ui?.participation || !api.rolls?.skill) throw new Error("Morelord Game Master requires Morelord Core 0.9.2+ and its Socketlib connection.");
+  if (!api?.socket?.createChannel || !api.ui?.participation || !api.rolls?.skill) throw new Error("Morelord Game Master requires Morelord Core 0.12.0+ and its Socketlib connection.");
   return api;
 };
 function coreReady() {
@@ -18,14 +19,14 @@ const authority = message => core().users.list().find(user => user.id === messag
 export const recipient = actor => core().users.activePlayerForActor(actor) ?? activeGM();
 export const deleriumSearch = () => {
   const api = core().deleriumSearch;
-  if (typeof api?.start !== "function" || typeof api?.available !== "function") throw new Error("Morelord Game Master requires Morelord Core 0.9.2+ for Delerium Search.");
+  if (typeof api?.start !== "function" || typeof api?.available !== "function") throw new Error("Morelord Game Master requires Morelord Core 0.12.0+ for Delerium Search.");
   if (!api.available()) throw new Error("Enable a Drakkenheim content module to search for delerium.");
   return api;
 };
-export const surgeDie = req => req.surgeName === 'Volatile Magic' ? 4 : 20;
+export const surgeDie = req => req.mutationLevel ? 6 : req.surgeName === 'Volatile Magic' ? 4 : 20;
 const abilityName = id => game.i18n.localize(CONFIG.DND5E.abilities?.[id]?.label ?? id);
 const hoardLabel = band => HOARD_BANDS.find(entry => entry.id === band)?.label ?? "Treasure Hoard";
-export const requestTitle = req => req.kind === "hoard" ? `Treasure Hoard · ${hoardLabel(req.band)}` : req.kind === "surge" ? `${req.surgeName || "Wild Magic"} Check · 1d${surgeDie(req)}` : req.kind === "foraging" ? `Foraging · ${req.terrain}` : req.kind === "delerium" ? `Delerium Search · ${req.searchSession.zone.name}` : req.kind === "encounter" ? `${req.name || "Encounter Check"} · 1d${req.die}` : req.kind === "death" ? "Death Saving Throw" : req.kind === "ability" ? `${abilityName(req.ability)} check` : req.kind === "save" ? `${abilityName(req.ability)} saving throw` : `${game.i18n.localize(CONFIG.DND5E.skills[req.skill].label)} check`;
+export const requestTitle = req => req.mutationLevel ? `Mutation Check · Contamination ${req.mutationLevel} · 1d6` : req.kind === "hoard" ? `Treasure Hoard · ${hoardLabel(req.band)}` : req.kind === "surge" ? `${req.surgeName || "Wild Magic"} Check · 1d${surgeDie(req)}` : req.kind === "foraging" ? `Foraging · ${req.terrain}` : req.kind === "delerium" ? `Delerium Search · ${req.searchSession.zone.name}` : req.kind === "encounter" ? `${req.name || "Encounter Check"} · 1d${req.die}` : req.kind === "death" ? "Death Saving Throw" : req.kind === "ability" ? `${abilityName(req.ability)} check` : req.kind === "save" ? `${abilityName(req.ability)} saving throw` : `${game.i18n.localize(CONFIG.DND5E.skills[req.skill].label)} check`;
 let channel;
 
 
@@ -35,6 +36,7 @@ export function validRequest(message) {
   if (req.kind === "encounter") return Number.isInteger(req.die) && req.die >= 2 && req.die <= 1000 ? req : null;
   if (req.kind === "death") return req;
   if (req.kind === "hoard") return req.actorIds.length === 1 && HOARD_BANDS.some(band => band.id === req.band) ? req : null;
+  if (req.mutationLevel && (!Number.isInteger(req.mutationLevel) || req.mutationLevel < 1 || req.mutationLevel > 6 || req.kind !== "surge")) return null;
   if (req.kind === "surge") return req.triggerId && req.tableUuid && req.actorIds.length === 1 ? {...req,blind:false} : null;
   if (req.kind === "delerium") return req.searchSession?.id ? req : null;
   if (req.kind === "ability" || req.kind === "save") return CONFIG.DND5E?.abilities?.[req.ability] ? req : null;
@@ -147,7 +149,7 @@ function grantedItem(result, itemData) {
 /** Core stacks compatible items and rolls a failed add back. Every treasure grant goes through it. */
 async function grantActorItem(actor, itemData) {
   const addItems = core().inventory?.addItems;
-  if (typeof addItems !== "function") throw new Error("Morelord Game Master requires Morelord Core 0.9.2+ to add items.");
+  if (typeof addItems !== "function") throw new Error("Morelord Game Master requires Morelord Core 0.12.0+ to add items.");
   return grantedItem(await addItems(actor, [itemData]), itemData);
 }
 export async function placeHoardItem(actor, itemData) {
@@ -253,6 +255,7 @@ export async function createRequest(config) {
   if (["ability","save"].includes(config.kind)) {
     if (game.system.id !== "dnd5e" || !CONFIG.DND5E.abilities?.[config.ability]) throw new Error("Select a valid D&D 5e ability.");
   } else if (!["encounter","death","delerium","surge","hoard"].includes(config.kind) && (game.system.id !== "dnd5e" || !CONFIG.DND5E.skills[config.skill])) throw new Error("Select a valid D&D 5e skill.");
+  if (config.mutationLevel && (!Number.isInteger(config.mutationLevel) || config.mutationLevel < 1 || config.mutationLevel > 6)) throw new Error("Invalid contamination level.");
   if (config.kind === "surge" && (actorIds.length !== 1 || !config.triggerId || !config.tableUuid)) throw new Error("Invalid Wild Magic request.");
   if (config.kind === "foraging") {
     const terrain=(await foragingTerrains())[config.terrainIndex];
@@ -833,6 +836,7 @@ export function surgeOutcome(total,threshold=1,die=20) {
 }
 export async function finishSurge(message,actor,result) {
   const req=validRequest(message);
+  if (req?.mutationLevel) return finishMutation(message, actor, result, req);
   const volatile = surgeDie(req) === 4;
   let outcome=result.getFlag(ID,"surge");
   if (!outcome) {

@@ -128,7 +128,7 @@ Core (66), Craftworks (67), and Game Master (19) automated tests pass, together 
 
 ## GitHub installation and releases
 
-Install using https://raw.githubusercontent.com/tmoreland72/morelord-game-master/main/module.json in Foundry Setup. That manifest URL stays on `main` and keeps resolving to the latest `module.json`. Morelord Core 0.11.1 or newer is required for shared UI controls, sortable reordering, combat services, Delerium Search, currency, roll-request cards, and Treasure Hoard.
+Install using https://raw.githubusercontent.com/tmoreland72/morelord-game-master/main/module.json in Foundry Setup. That manifest URL stays on `main` and keeps resolving to the latest `module.json`. Morelord Core 0.12.0 or newer is required for shared UI controls, sortable reordering, combat services, Delerium Search, currency, roll-request cards, and Treasure Hoard.
 
 Releases use the shared `release.ps1` workflow. Project values live in `release.config.json`. Copy `.env.example` to `.env` and set `RELEASE_PUBLISH_TOKEN` and `FOUNDRY_RELEASE_TOKEN`. From a clean `master` that matches origin, validate and then publish:
 
@@ -141,7 +141,7 @@ The script checks `release-notes/RELEASE-NOTES-x.y.z.md`, rebuilds root `CHANGEL
 
 The download field stays on the master branch archive until a release zip is published. `release.ps1` switches it to `https://github.com/tmoreland72/morelord-game-master/releases/download/vX.Y.Z/morelord-game-master.zip` in the same commit that uploads that zip.
 
-Fresh installations seed nine managed triggers globally: Wild Magic Surge, Volatile Magic, Sneak Attack, Hunter's Mark, Ammunition Recovery, Lucky Finds, World Clock, Critical Hit, and Critical Fumble. Every new rule starts stopped. The 0.1.2 migration adds missing built-ins to existing installations without changing existing rule IDs, enabled states, or table overrides. Explicit deletions after this migration remain deleted. The Item Use macro remains a compendium template and only becomes a control-panel trigger when configured through the API; 0.1.4 removes the accidentally seeded unconfigured entry while preserving configured item rules. Lucky Finds needs its world table. Roll of Fate is a one-shot macro, not a background trigger. The catalog and saved start/stop choices are shared across worlds on the same installation.
+Fresh installations seed ten managed triggers globally: Drakkenheim Mutation, Wild Magic Surge, Volatile Magic, Sneak Attack, Hunter's Mark, Ammunition Recovery, Lucky Finds, World Clock, Critical Hit, and Critical Fumble. Every new rule starts stopped. The 0.1.2 migration adds missing built-ins to existing installations without changing existing rule IDs, enabled states, or table overrides. Explicit deletions after this migration remain deleted. The Item Use macro remains a compendium template and only becomes a control-panel trigger when configured through the API; 0.1.4 removes the accidentally seeded unconfigured entry while preserving configured item rules. Lucky Finds needs its world table. Roll of Fate is a one-shot macro, not a background trigger. The catalog and saved start/stop choices are shared across worlds on the same installation.
 
 Regression: run defaultTriggersCheck from scripts/testing/default-triggers.mjs through Core’s shared in-game runner in Dev1. It checks fresh and Volatile-only catalogs against installed Macro documents, confirms every runtime stays stopped, and restores the prior world board.
 
@@ -151,7 +151,7 @@ The Game Master panel and tray tab use Core’s shared window surface with a ful
 
 Version 0.1.4 requires Core 0.3.13 for the shared tray-handle styling.
 
-Each GM loads the installation-wide trigger catalog when joining, even if another GM is connected. An empty shared catalog is repaired with the nine stopped built-ins; disabling rules is the supported way to keep them inactive. Existing nonempty configurations and enabled states are preserved.
+Each GM loads the installation-wide trigger catalog when joining, even if another GM is connected. An empty shared catalog is repaired with the ten stopped built-ins; disabling rules is the supported way to keep them inactive. Existing nonempty configurations and enabled states are preserved.
 
 Hunter's Mark is a stopped-by-default global trigger. Enable it in Triggers. It waits for linked attack damage, verifies a hit against a target with an active effect originating from the attacker's `hunters-mark` spell while concentrating on that spell, and rolls its native damage activity once per attack. Natural 20s (including the kept die for advantage/disadvantage) and native criticals include critical damage. The spell retains its native Force damage type. Apply/move the native mark effect to the target; merely knowing the spell or concentrating without a marked target does not qualify. All automatic trigger rolls and results are public: Hunter's Mark, Sneak Attack, Wild Magic Surge, Volatile Magic, Critical Hit, Critical Fumble, Item Use — Roll Table, Lucky Finds, and Ammunition Recovery. This applies even if the triggering attack or spell was private or blind. World Clock advances time without rolling dice. Manually sent roll requests keep their separate **Blind roll** option. Existing chat messages keep their original visibility. Refresh connected clients after updating. Existing catalogs receive this new stopped rule without restoring previously deleted rules.
 
@@ -280,3 +280,49 @@ Only Intelligence (Arcana) finds delerium. Meeting the DC earns one success; exc
 
 
 Delerium Search chat results use Core’s shared **Character**, **Roll**, and **Result** table in both Game Master and Craftworks. The summary includes the area DC, successes, failures, random-encounter outcome, rewards, and **Open Search Results**.
+
+### Drakkenheim Mutation
+
+**Drakkenheim Mutation** appears on **Triggers** when Drakkenheim Core, Monsters of Drakkenheim, or Sebastian Crowe’s Guide to Drakkenheim is active. It starts paused. Click **Enable trigger** to start new checks and **Pause trigger** to stop them. GM Settings can hide or reorder its card; hiding it does not pause it. No additional Foundry Game Settings are added.
+
+The trigger watches a world character’s native Drakkenheim contamination value, including the standard and Tidy character sheets. Each gained level creates a public **Mutation Check · Contamination N · 1d6** chat request. Increasing contamination from 1 to 3 creates checks against 2 and 3. Lowering contamination creates no d6 request. Each lost level instead removes one randomly selected managed mutation, including its reminder and granted feature. Losing multiple levels removes that many distinct mutations, up to the number the character has. Unlinked token copies are excluded. A higher d6 result avoids mutation; an equal or lower result rolls the installed **Mutations** table, which must be allowed in D&D 5e **Configure Sources**.
+
+The eligible player can click **Roll**, and any GM can roll for the character, including after a disconnect. The threshold is saved when contamination is gained. Outcomes are saved before application so retrying a saved result does not reroll it or add another copy. A mutation already recorded by name on the character’s effects or features is rerolled. **Rampant Mutation!** draws two distinct new mutations, ignoring further Rampant results and duplicates. If only one new mutation remains it grants that one; if none remain the result says no further new mutations are available.
+
+Every one of the nineteen character mutations creates a named, visible **temporary Active Effect** with the full source wording, including any four-level consequences. It also creates a feature with that description. Reminder effects have no timed expiry: they remain until contamination reaches zero or the GM removes them. Rampant Mutation is the table procedure that grants two mutations, rather than a twentieth character mutation.
+
+| Mutation | Mechanical automation and reminder coverage |
+| --- | --- |
+| Rasping | Full reminder of gurgling speech and inability to speak at four levels. Speech and component restrictions require GM adjudication. |
+| Wasting | Full reminder, including the source’s clickable 2d6 roll. Cosmetic losses require GM narration. |
+| Rotting | Full reminder of the cosmetic changes and four-level consequences. |
+| Molting | Full reminder of the cosmetic changes and four-level consequences. |
+| Shedding | Full reminder of hair loss and four-level consequences. |
+| Lambent Glow | Updates the Prototype Token and linked scene tokens’ light fields: dim 10 feet below four contamination levels; bright 30 feet at four or more. Stronger existing light is preserved, and prior settings return when the mutation is lost or disabled. |
+| Ocular Tumors | Full reminder; native token sight angle becomes 360 degrees at four or more contamination levels. |
+| Spiked Growths | Native 1d10 Piercing damage activity. Use it at the start of the character’s turn for creatures they are grappling. |
+| Aquatic Adaptation | Swim speed at least equal to walking speed. The full reminder covers underwater breathing and the four-level restriction to water breathing, with one hour of breath outside water. |
+| Amorphous Form | Full reminder of movement through a six-inch opening without squeezing. The GM handles passage through Foundry walls and collision boundaries. |
+| Chitinous Skin | +1 AC below four contamination levels; +2 at four or more. |
+| Cyclopean Vision | Native Intelligence ranged spell attack dealing 2d6 Radiant damage. |
+| Spatial Displacement | Links the actual allowed 2024 **Misty Step** spell and supplies a native **Misty Step** casting activity. Uses equal current contamination levels and recover on a Long Rest. Casting consumes a mutation use, rather than a spell slot. |
+| Tentacled Limb | Native effects add 5 feet to melee attack activities, including existing Reach weapons, melee spell attacks, and unarmed attacks. In combat the increase applies on the character’s turn and is disabled on other turns. Ranged attacks and stored weapon statistics are preserved. |
+| Spider Climb | Climb speed at least equal to walking speed; full reminder covers difficult surfaces, ceilings, and no required ability check. |
+| Whispering Voices | Telepathy range of at least 10 feet, increasing to 60 feet at four or more, with the full reminder about how the voice is perceived. |
+| Belly Maw | Native Strength unarmed attack dealing 1d6 + Strength modifier Piercing damage. |
+| Eyeless Sight | Blindsight of at least 10 feet, increasing to 30 feet at four or more. The reminder includes blindness beyond that radius; the GM adjudicates other vision sources. |
+| Arcane Blood | Adds a slot of the highest available spell level, capped at fifth level; doubles the added slots at four or more contamination levels. Characters without slots instead gain maximum HP equal to character level, doubled at four or more. Current HP is not healed. |
+
+**Spatial Displacement** requires an allowed source containing the 2024 **Misty Step** spell. The mutation’s linked casting activity checks Configure Sources before casting. The reminder is still created if the spell is unavailable; enabling an appropriate source restores its link and casting activity. Disabling the Spatial Displacement effect prevents its mutation casting activity.
+
+**Lambent Glow** updates the stored **Dim Light** and **Bright Light** values, so Token Configuration reflects the glow. Newly placed linked tokens inherit it. For example, prior light of dim 2 feet and bright 1 foot becomes dim 10 feet and bright 1 foot, then returns to 2/1 when the mutation is removed. Later manual lighting changes are preserved.
+
+Damage activities do not select targets or subtract HP automatically. Narrative consequences, breathing, speech, narrow passages, and vision beyond the blindsight radius remain explicitly recorded reminders for GM adjudication.
+
+Random mutation loss and effect scaling continue when contamination changes while the trigger is paused. A public **Mutation lost** card names the removed mutation and shows the random selection roll when more than one choice exists. The saved selection is reused after an interrupted operation, so retries cannot remove another mutation. At zero contamination, Game Master removes its mutation effects, features, cached mutation spell, and reach effects and restores the ordinary slot/HP limits. Unrelated character data and independently imported mutations are preserved. Resolving a pending check after contamination is cleared applies no mutation. Pausing the trigger or losing access does not remove campaign data.
+
+Regression: in verified Dev1, run `mutationCheck` and `mutationAuditCheck` from `scripts/testing/drakkenheim-mutations.mjs` and `scripts/testing/drakkenheim-mutation-audit.mjs` through Core’s shared runner. `node tools/verify-drakkenheim-mutations.mjs` runs the owning checks. Fixtures are disposable and cleanup preserves unrelated documents. Results and captures live under `tests/in-game-reports/`.
+
+December 17 verification: the complete mutation audit passed in Dev1 on Foundry 14.371 / D&D5e 6.1.2, and all 220 Game Master tests passed. The Rasping reminder’s full wording was inspected in the native effect editor. Evidence is in `tests/in-game-reports/2026-12-17-mutation-audit.json` and `2026-12-17-mutation-reminder-wording-1280.png`. Core’s 297 tests and the shared design-system check passed. The website guide source is updated locally; no release or deployment was requested.
+
+Mutation-loss/light follow-up: both owning Dev1 regressions passed, including the rendered Token Configuration Light tab and one/multiple-level random removal. All 234 Node tests passed. See `tests/in-game-reports/2026-12-17-mutation-loss-light.json`. Prototype and linked-token light fields restore their saved baseline when Lambent Glow is lost or disabled, while preserving manual changes. No production release or documentation deployment was requested.

@@ -1,3 +1,4 @@
+import { installMutationTrigger, initializeMutationEffects } from "./drakkenheim-mutations.mjs";
 import {criticalResultForChat,initializeCriticalLinks} from './critical-links.mjs';
 import {initializeCriticalEffects} from './critical-effects.mjs';
 import {ID,escapeHTML as e} from './core.mjs';
@@ -235,6 +236,7 @@ const CHAT_TRIGGERS = new Set(['sorcerer','volatile','sneak','hunters-mark','ite
 export function installTrigger(kind, runtime) {
   const {trigger, Hooks, setInterval: schedule, enqueue} = runtime ?? {};
   if (!Hooks?.on || typeof enqueue !== 'function') throw new Error('Trigger runtime is missing.');
+  if (kind === 'drakkenheim-mutation') return installMutationTrigger(runtime, {coordinator:triggerCoordinator, request:createRequest});
   if (kind === 'ammo-recovery') {
     Hooks.on('deleteCombat', combat => enqueue(() => recoverCombatAmmo(combat)));
     return true;
@@ -263,6 +265,7 @@ export function installTrigger(kind, runtime) {
   return true;
 }
 export function initializeTriggers() {
+  initializeMutationEffects({coordinator:activeGM});
   initializeCriticalEffects();
   initializeCriticalLinks();
   Hooks.on('preCreateChatMessage',message=>{

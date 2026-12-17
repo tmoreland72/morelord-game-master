@@ -1,0 +1,18 @@
+{
+  "world": "dev1",
+  "foundry": "14.371",
+  "system": "6.1.2",
+  "results": [
+    {
+      "id": "game-master.random-mutation-loss",
+      "status": "pass",
+      "durationMs": 13871
+    },
+    {
+      "id": "game-master.lambent-glow-visible-light-fields",
+      "status": "pass",
+      "durationMs": 3120
+    }
+  ],
+  "errors": []
+}

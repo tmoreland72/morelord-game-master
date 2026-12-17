@@ -3,7 +3,7 @@ import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {TRIGGER_MACROS, managedTriggerCommand, rollOfFateCommand} from '../scripts/trigger-catalog.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
-const names = {sorcerer:'Wild Magic Surge', volatile:'Volatile Magic', sneak:'Sneak Attack','hunters-mark':"Hunter's Mark", item:'Item Use — Roll Table', 'ammo-recovery':'Ammunition Recovery','lucky-find':'Lucky Finds', 'world-clock':'World Clock','critical-hit':'Critical Hit','critical-fumble':'Critical Fumble'};
+const names = {'drakkenheim-mutation':'Drakkenheim Mutation',sorcerer:'Wild Magic Surge', volatile:'Volatile Magic', sneak:'Sneak Attack','hunters-mark':"Hunter's Mark", item:'Item Use — Roll Table', 'ammo-recovery':'Ammunition Recovery','lucky-find':'Lucky Finds', 'world-clock':'World Clock','critical-hit':'Critical Hit','critical-fumble':'Critical Fumble'};
 await fs.mkdir(path.join(root, 'pack-source/macros'), {recursive:true});
 const documents = [];
 for (const [kind, id] of Object.entries(TRIGGER_MACROS)) {
