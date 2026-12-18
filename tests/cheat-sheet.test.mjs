@@ -320,9 +320,10 @@ test('static Drakkenheim tooltips are short, ordered, and free of pack markup', 
   assert.equal((contamination.match(/<tr>/g) ?? []).length, 7);
   const search = cheatTooltipHTML(DRAKKENHEIM_ITEMS.find(entry => entry.id === 'dk-search'));
   assert.match(search, /mlgm-cheat-tip__sub">\s*<strong>Outside the wall<\/strong>/);
-  assert.match(search, /DC 10 Intelligence \(Arcana\)/);
+  assert.match(search, /DC 15 Intelligence \(Arcana or Investigation\)/);
+  assert.match(search, /Intelligence \(Arcana or Investigation\).*Wisdom \(Survival\)/);
   assert.match(search, /mlgm-cheat-tip__sub">\s*<strong>Inside the wall<\/strong>/);
-  assert.match(search, /DC 15 Intelligence \(Arcana\)/);
+  assert.match(search, /DC 20 Intelligence \(Arcana or Investigation\)/);
   assert.match(search, /mlgm-cheat-tip__sub">\s*<strong>Failed checks<\/strong>/);
   assert.match(search, /Two or more failed checks draw a random encounter/);
   assert.doesNotMatch(search, /@Embed|&amp;reference|\[\[lookup|Deep Haze/);

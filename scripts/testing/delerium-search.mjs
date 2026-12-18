@@ -12,10 +12,17 @@ export const deleriumRollWindowCheck = {
     const offlinePlayer = MorelordCore.users.list().find(user => !user.isGM && !user.active);
     assert(offlinePlayer, "An eligible offline player is required for the GM fallback fixture.");
     checkDeleriumRules(MorelordCore.deleriumSearch);
+    game.modules.get("morelord-game-master").api.toggle(true);
+    document.querySelector('#mlgm [data-action="tab"][data-id="rolls"]')?.click();
+    const searchCard = document.querySelector('[data-roll-card="search"]');
+    assert(searchCard?.querySelector('[name="nearCraterEdge"]'), "Game Master must expose the Crater’s Edge option.");
+    assert(searchCard.querySelector('[name="zoneId"]').textContent.includes("DC 15") && searchCard.querySelector('[name="zoneId"]').textContent.includes("DC 20"), "The area selector must display DC 15 and DC 20.");
+
     const originalMessages = new Set(game.messages.map(message => message.id));
     const errors = [], notifyError = ui.notifications.error;
     ui.notifications.error = function(message, ...args) { errors.push(String(message)); return notifyError.call(this, message, ...args); };
     let actor, request, app, chatPopout, resultsApp;
+    const extraRequests = [];
     const wait = async (predicate, label) => {
       const end = Date.now() + 15000;
       while (!predicate()) {
@@ -31,7 +38,7 @@ export const deleriumRollWindowCheck = {
       app = foundry.applications.instances.get(`morelord-game-master-delerium-search-player-${actor.id}`);
       assert(app?.rendered, "An offline character opens its search window for the GM.");
       assert(app.constructor.PARTS.content.template === "modules/morelord-core/templates/delerium-search-player.hbs", "Game Master uses the same character window as Craftworks.");
-      assert(app.element.querySelectorAll('[data-action="roll"]').length === 1, "Only Arcana is offered.");
+      assert(app.element.querySelectorAll('[data-action="roll"]').length === 3, "Arcana, Investigation, and Survival are offered.");
       const before = new Set(foundry.applications.instances.keys());
       app.element.querySelector('[data-skill="arc"]').click();
       await wait(() => [...foundry.applications.instances.values()].some(window => !before.has(window.id) && window.rendered), "native roll dialog");
@@ -44,7 +51,7 @@ export const deleriumRollWindowCheck = {
       try {
         actor.rollSkill = async (config, dialogOptions, messageOptions) => {
           calls++;
-          assert(config.skill === "arc" && config.target === 10 && dialogOptions.configure === true && messageOptions.create === false, "Use native Arcana with the correct DC and no extra chat message.");
+          assert(config.skill === "arc" && config.target === 15 && dialogOptions.configure === true && messageOptions.create === false, "Use native Arcana with the correct DC and no extra chat message.");
           const rolls = await nativeRoll.call(actor, config, { ...dialogOptions, configure:false }, messageOptions);
           rolledTotal = rolls[0].total;
           return rolls;
@@ -63,13 +70,36 @@ export const deleriumRollWindowCheck = {
       await wait(() => foundry.applications.instances.get('morelord-core-delerium-search-results')?.rendered, "shared results action");
       resultsApp = foundry.applications.instances.get('morelord-core-delerium-search-results');
       assert(!errors.length, `Only Game Master handles its own summary action: ${errors.join('; ')}`);
-      assert(summary.getFlag("morelord-game-master","search").session.successes === (rolledTotal >= 15 ? 2 : rolledTotal >= 10 ? 1 : 0), "The recorded native total determines Outer City successes.");
+      assert(summary.getFlag("morelord-game-master","search").session.successes === (rolledTotal >= 20 ? 2 : rolledTotal >= 15 ? 1 : 0), "The recorded native total determines Outer City successes.");
+      await app.close();
+      for (const [zoneId, dc, skillId] of [["outer", 15, "inv"], ["inner", 20, "sur"]]) {
+        const extra = await createRequest({kind:"delerium", zoneId, actorIds:[actor.id], blind:true, nearCraterEdge:zoneId === "inner"});
+        extraRequests.push(extra.id);
+        assert(extra.getFlag("morelord-game-master", "request").searchSession.successes === (zoneId === "inner" ? 1 : 0), "The location option must grant exactly one automatic party success.");
+        assert(extra.getFlag("morelord-game-master", "request").dc === dc, `${zoneId} request must use DC ${dc}.`);
+        app = foundry.applications.instances.get(`morelord-game-master-delerium-search-player-${actor.id}`);
+        assert(["arc", "inv", "sur"].every(skill => app.element.querySelector(`[data-skill="${skill}"]`)), "Every search must show all three skill buttons.");
+        const native = actor.rollSkill;
+        let called = false;
+        actor.rollSkill = async (config, dialogOptions, messageOptions) => {
+          assert(config.skill === skillId && config.target === dc, "The selected alternative skill must roll against the area's DC.");
+          called = true;
+          return native.call(actor, config, {...dialogOptions, configure:false}, messageOptions);
+        };
+        try {
+          app.element.querySelector(`[data-skill="${skillId}"]`).click();
+          await wait(() => app.searchState?.status === "submitted", `${skillId} submission`);
+          assert(called, "Alternative skills must use the native D&D roll.");
+        } finally { actor.rollSkill = native; }
+        await wait(() => game.messages.some(message => message.getFlag("morelord-game-master", "search")?.requestId === extra.id), "alternative skill summary");
+        await app.close();
+      }
     } finally {
       ui.notifications.error = notifyError;
       await resultsApp?.close();
       await chatPopout?.close();
       await app?.close();
-      if (request) for (const message of game.messages.filter(message => !originalMessages.has(message.id) && (message.id === request.id || message.getFlag("morelord-game-master","result")?.requestId === request.id || message.getFlag("morelord-game-master","search")?.requestId === request.id))) await message.delete();
+      if (request) for (const message of game.messages.filter(message => !originalMessages.has(message.id) && ([request.id, ...extraRequests].includes(message.id) || [request.id, ...extraRequests].includes(message.getFlag("morelord-game-master","result")?.requestId) || [request.id, ...extraRequests].includes(message.getFlag("morelord-game-master","search")?.requestId)))) await message.delete();
       await actor?.delete();
     }
   }

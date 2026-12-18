@@ -128,7 +128,7 @@ Core (66), Craftworks (67), and Game Master (19) automated tests pass, together 
 
 ## GitHub installation and releases
 
-Install using https://raw.githubusercontent.com/tmoreland72/morelord-game-master/main/module.json in Foundry Setup. That manifest URL stays on `main` and keeps resolving to the latest `module.json`. Morelord Core 0.12.0 or newer is required for shared UI controls, sortable reordering, combat services, Delerium Search, currency, roll-request cards, and Treasure Hoard.
+Install using https://raw.githubusercontent.com/tmoreland72/morelord-game-master/main/module.json in Foundry Setup. That manifest URL stays on `main` and keeps resolving to the latest `module.json`. Morelord Core 0.13.0 or newer is required for shared UI controls, sortable reordering, combat services, Delerium Search, currency, roll-request cards, and Treasure Hoard.
 
 Releases use the shared `release.ps1` workflow. Project values live in `release.config.json`. Copy `.env.example` to `.env` and set `RELEASE_PUBLISH_TOKEN` and `FOUNDRY_RELEASE_TOKEN`. From a clean `master` that matches origin, validate and then publish:
 
@@ -272,9 +272,11 @@ An unavailable remembered Death Save character offers **Open Roll Requests** and
 
 ### Delerium Search rolls
 
-Choose **Search area**: **Outer City - DC 10** (default) or **Inner City - DC 15**, then use the **Delerium Search** dice button for the Player Settings party. Each assigned player receives Core’s **Delerium Search** character window, the same window used by Craftworks. The **Arcana** button shows the character’s modifier and opens the native D&D skill roll dialog; cancelling leaves the search pending. **Decline** skips that character, and **Close** leaves an unanswered request pending. The GM receives the window for offline characters. Delerium Search creates no public chat roll-request card: all roll and decline actions are in the character window. A private GM progress record provides **Reopen Search / Roll as GM · [character]** to reopen a pending window or route it to its connected player. Existing search request cards are converted to that private record on reload; recorded rolls and outcomes are preserved.
+Choose **Search area**: **Outer City - DC 15** (default) or **Inner City - DC 20**, then use the **Delerium Search** dice button for the Player Settings party. Each assigned player receives Core’s **Delerium Search** character window, the same window used by Craftworks. The **Arcana**, **Investigation**, and **Survival** buttons show the character’s modifiers and open the native D&D skill roll dialog; cancelling leaves the search pending. **Decline** skips that character, and **Close** leaves an unanswered request pending. The GM receives the window for offline characters. Delerium Search creates no public chat roll-request card: all roll and decline actions are in the character window. A private GM progress record provides **Reopen Search / Roll as GM · [character]** to reopen a pending window or route it to its connected player. Existing search request cards are converted to that private record on reload; recorded rolls and outcomes are preserved.
 
-Only Intelligence (Arcana) finds delerium. Meeting the DC earns one success; exceeding it by 5 or more earns two successes. A natural 20 uses the total and has no automatic success or bonus success. For example, Outer City totals of 10–14 earn one success, and totals of 15 or higher earn two. Inner City totals of 15–19 earn one, and totals of 20 or higher earn two. History searches for specific buildings, Nature searches areas such as Queen’s Park, and Survival tracks people or monsters; those are separate skill requests, not Delerium Search choices.
+Each character spends **1 hour** and chooses Intelligence (**Arcana** or **Investigation**) or Wisdom (**Survival**) to search for delerium. Meeting the DC earns one success; exceeding it by 5 or more earns two successes. A natural 20 uses the total and has no automatic success or bonus success. For example, Outer City totals of 15–19 earn one success, and totals of 20 or higher earn two. Inner City totals of 20–24 earn one, and totals of 25 or higher earn two.
+
+**Within ¼ mile of the Crater’s Edge** is an optional checkbox, initially unchecked. Enable it only for a search in that area. It adds **one automatic success to the party total**, regardless of the number of characters; failed checks still count as failures, and two or more trigger a random encounter. The option is remembered with the last search configuration and used by its Favorite. The location bonus is saved with the request and is not added again when a window is reopened.
 
 **Blind roll** preserves GM-only results and summaries. Each character rolls once on the requesting client; the GM records those dice without rerolling. After all selected characters roll or decline, the search totals its successes and failures. Two failures require a random encounter. **Finalize / open search results (GM)** opens the results after completion. **Open Search Results** opens Core’s **Delerium Search Results**: choose **Recipient** and use **Roll & Award All Delerium** to give the earned items to a character or Group. Three successes award `3d6` Delerium Chips; four also award `1d6` Fragments; five or more also award one Shard. Each search can be awarded once.
 
@@ -326,3 +328,19 @@ Regression: in verified Dev1, run `mutationCheck` and `mutationAuditCheck` from 
 December 17 verification: the complete mutation audit passed in Dev1 on Foundry 14.371 / D&D5e 6.1.2, and all 220 Game Master tests passed. The Rasping reminder’s full wording was inspected in the native effect editor. Evidence is in `tests/in-game-reports/2026-12-17-mutation-audit.json` and `2026-12-17-mutation-reminder-wording-1280.png`. Core’s 297 tests and the shared design-system check passed. The website guide source is updated locally; no release or deployment was requested.
 
 Mutation-loss/light follow-up: both owning Dev1 regressions passed, including the rendered Token Configuration Light tab and one/multiple-level random removal. All 234 Node tests passed. See `tests/in-game-reports/2026-12-17-mutation-loss-light.json`. Prototype and linked-token light fields restore their saved baseline when Lambent Glow is lost or disabled, while preserving manual changes. No production release or documentation deployment was requested.
+
+## Scene export and import
+
+### Export and import Scenes
+
+**Export** (the file export icon beside a saved Scene’s name) downloads a Morelord Scene `.json` file containing its preparation: notes, asset references, encounter choices, Start on Play selections, and planned rewards. It excludes the Scene’s saved identity and reward-delivery history.
+
+**Import Scene**, beside **New Scene**, opens a dialog with **Scene File**. Choose an exported Morelord Scene JSON file, up to 2 MB, then select **Import Scene**. Closing the dialog cancels the import. Invalid or unsupported files show a message and keep the dialog open. A successful import creates a new Scene, even if one with that name already exists; it does not replace existing Scenes, play assets, award rewards, or add a Favorite.
+
+The dialog explains that every assigned asset must also exist in the destination world. Foundry maps, journals/pages/headings, macros, saved encounters, compendium items, Sound presets, and reward recipients retain their references; their documents or media are not included. References must match in the destination world. Use **Edit** to relink missing assets before **Play**, and ensure required compendiums are allowed in **Configure Sources**.
+
+For example, export **Tavern Arrival**, import it into another world, then edit the imported copy to assign that world’s tavern map, journal, and Sound presets.
+
+
+
+Drag a Favorite by the grip handle in its card header to change its position. The order saves automatically and is shared by GMs in this world. New Favorites append to the saved order. An unavailable Favorite retains its stored position; reordering available cards does not remove it. **Stop All Sound** stays at the end and is not draggable. Clicking a card’s action or heart keeps its existing behavior.

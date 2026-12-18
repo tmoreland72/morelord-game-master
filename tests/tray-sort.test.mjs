@@ -68,3 +68,13 @@ test('the tray uses Core sortable and no longer starts its own reorder drag', ()
   assert.match(css, /#mlgm \.gm-settings-row > \.gm-drag-handle,\n#mlgm \.gm-settings-row > \.ml-check \{ min-width:0; \}/);
   assert.match(css, /#mlgm \.gm-settings-row \.ml-check > span \{ min-width:0; white-space:normal; overflow-wrap:anywhere; \}/);
 });
+
+
+test('Favorites bind the shared sortable with stable keys and exclude derived cards',()=>{
+ const list={};let received;
+ const root={querySelector:selector=>selector==='[data-ml-game-master-favorites]'?list:null};
+ const callback=()=>{};
+ assert.equal(bindVisibleSortables({bind:(element,options)=>{received={element,options};}},root,'favorites',{onFavorites:callback}),true);
+ assert.equal(received.element,list);assert.equal(received.options.itemSelector,'[data-favorite-key]');
+ assert.equal(received.options.id({dataset:{favoriteKey:'scene:abc'}}),'scene:abc');assert.equal(received.options.onReorder,callback);
+});

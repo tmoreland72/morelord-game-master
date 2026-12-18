@@ -14,7 +14,7 @@ Morelord Game Master is free. Every DM needs a screen. This one lives inside Fou
 
 ## Setup
 
-Requires Foundry VTT v14 or newer, the D&D 5e system 6.0.3 or newer, and Morelord Core 0.12.0 or newer. Enable Core and Game Master in your world. Delerium Search also needs one of `drakkenheim-core`, `drakkenheim-monsters`, or `drakkenheim-scgd` active.
+Requires Foundry VTT v14 or newer, the D&D 5e system 6.0.3 or newer, and Morelord Core 0.13.0 or newer. Enable Core and Game Master in your world. Delerium Search also needs one of `drakkenheim-core`, `drakkenheim-monsters`, or `drakkenheim-scgd` active.
 
 As a GM, click the **Game Master** handle at the bottom of the screen, or press **Alt+G**. You can change the shortcut in Foundry's keybinding settings. The screen opens as a tray above the canvas and ordinary Foundry windows, with dialogs above the tray, so you can keep working while it is open.
 
@@ -174,7 +174,18 @@ An unavailable remembered Death Save character offers **Open Roll Requests** and
 
 ## Scenes
 
-**Scenes** follows **Sound** in the tray. Favorited Scenes appear first. Expand a Scene with the chevron before its name to use asset cards and award its rewards. **Play**, **Edit**, **Delete**, and **Heart** appear beside the Scene name. Scene forms use cards for Scene Details, Encounters, Journal Entries, Macros, Sound, XP, Coins, and Items.
+### Export and import Scenes
+
+**Export** (the file export icon beside a saved Scene’s name) downloads a Morelord Scene `.json` file containing its preparation: notes, asset references, encounter choices, Start on Play selections, and planned rewards. It excludes the Scene’s saved identity and reward-delivery history.
+
+**Import Scene**, beside **New Scene**, opens a dialog with **Scene File**. Choose an exported Morelord Scene JSON file, up to 2 MB, then select **Import Scene**. Closing the dialog cancels the import. Invalid or unsupported files show a message and keep the dialog open. A successful import creates a new Scene, even if one with that name already exists; it does not replace existing Scenes, play assets, award rewards, or add a Favorite.
+
+The dialog explains that every assigned asset must also exist in the destination world. Foundry maps, journals/pages/headings, macros, saved encounters, compendium items, Sound presets, and reward recipients retain their references; their documents or media are not included. References must match in the destination world. Use **Edit** to relink missing assets before **Play**, and ensure required compendiums are allowed in **Configure Sources**.
+
+For example, export **Tavern Arrival**, import it into another world, then edit the imported copy to assign that world’s tavern map, journal, and Sound presets.
+
+
+**Scenes** follows **Sound** in the tray. Favorited Scenes appear first. Expand a Scene with the chevron before its name to use asset cards and award its rewards. **Play**, **Edit**, **Export**, **Delete**, and **Heart** appear beside the Scene name. Scene forms use cards for Scene Details, Encounters, Journal Entries, Macros, Sound, XP, Coins, and Items.
 
 **Play** activates the assigned Foundry scene, opens journals, stops current sounds, starts assigned playlists and ambience, and runs macros marked **Start on Play**. The encounter and combat options below control the next steps. Playing a Scene from Favorites asks for confirmation.
 
@@ -255,9 +266,11 @@ Version 0.6.2 restores the required Scene editor template to the installed packa
 
 The GM’s **Delerium Search** progress page shows every selected character and their status. Pending characters have **Reopen Window** when a player is connected, or **Roll as GM** when offline. The same page is used by Game Master’s Delerium Search request. **Cancel Search** cancels unresolved work and closes the character windows, preserving earlier chat rolls. **Finalize Search** requires every character to roll or decline; after completion it becomes **Open Search Results**. The private chat record has **Open Search Progress** to recover the page; individual roll and reopen controls live on the page. Native roll cancellation leaves a request pending and retries reuse submitted dice.
 
-Choose **Search area**: **Outer City - DC 10** (default) or **Inner City - DC 15**, then use the **Delerium Search** dice button for the Player Settings party. Each assigned player receives Core’s **Delerium Search** character window, the same window used by Craftworks. The **Arcana** button shows the character’s modifier and opens the native D&D skill roll dialog; cancelling leaves the search pending. **Decline** skips that character, and **Close** leaves an unanswered request pending. The GM receives the window for offline characters. Delerium Search creates no public chat roll-request card: all roll and decline actions are in the character window. A private GM progress record provides **Open Search Progress** to recover the page. Existing search request cards are converted to that private record on reload; recorded rolls and outcomes are preserved.
+Choose **Search area**: **Outer City - DC 15** (default) or **Inner City - DC 20**, then use the **Delerium Search** dice button for the Player Settings party. Each assigned player receives Core’s **Delerium Search** character window, the same window used by Craftworks. The **Arcana**, **Investigation**, and **Survival** buttons show the character’s modifiers and open the native D&D skill roll dialog; cancelling leaves the search pending. **Decline** skips that character, and **Close** leaves an unanswered request pending. The GM receives the window for offline characters. Delerium Search creates no public chat roll-request card: all roll and decline actions are in the character window. A private GM progress record provides **Open Search Progress** to recover the page. Existing search request cards are converted to that private record on reload; recorded rolls and outcomes are preserved.
 
-Only Intelligence (Arcana) finds delerium. Meeting the DC earns one success; exceeding it by 5 or more earns two successes. A natural 20 uses the total and has no automatic success or bonus success. For example, Outer City totals of 10–14 earn one success, and totals of 15 or higher earn two. Inner City totals of 15–19 earn one, and totals of 20 or higher earn two. History searches for specific buildings, Nature searches areas such as Queen’s Park, and Survival tracks people or monsters; those are separate skill requests, not Delerium Search choices.
+Each character spends **1 hour** and chooses Intelligence (**Arcana** or **Investigation**) or Wisdom (**Survival**) to search for delerium. Meeting the DC earns one success; exceeding it by 5 or more earns two successes. A natural 20 uses the total and has no automatic success or bonus success. For example, Outer City totals of 15–19 earn one success, and totals of 20 or higher earn two. Inner City totals of 20–24 earn one, and totals of 25 or higher earn two.
+
+**Within ¼ mile of the Crater’s Edge** is an optional checkbox, initially unchecked. Enable it only for a search in that area. It adds **one automatic success to the party total**, regardless of the number of characters; failed checks still count as failures, and two or more trigger a random encounter. The option is remembered with the last search configuration and used by its Favorite. The location bonus is saved with the request and is not added again when a window is reopened.
 
 **Blind roll** preserves GM-only results and summaries. Each character rolls once on the requesting client; the GM records those dice without rerolling. After all selected characters roll or decline, the search totals its successes and failures. Two failures require a random encounter. **Finalize / open search results (GM)** opens the results after completion. **Open Search Results** opens Core’s **Delerium Search Results**: choose **Recipient** and use **Roll & Award All Delerium** to give the earned items to a character or Group. Three successes award `3d6` Delerium Chips; four also award `1d6` Fragments; five or more also award one Shard. Each search can be awarded once.
 
@@ -265,6 +278,8 @@ Only Intelligence (Arcana) finds delerium. Meeting the DC earns one success; exc
 Delerium Search chat results use Core’s shared **Character**, **Roll**, and **Result** table in both Game Master and Craftworks. The summary includes the area DC, successes, failures, random-encounter outcome, rewards, and **Open Search Results**.
 
 ## Favorites and enabled tabs
+
+Drag a Favorite by the grip handle in its card header to change its position. The order saves automatically and is shared by GMs in this world. New Favorites append to the saved order. An unavailable Favorite retains its stored position; reordering available cards does not remove it. **Stop All Sound** stays at the end and is not draggable. Clicking a card’s action or heart keeps its existing behavior.
 
 Heart saved roll requests, specialty roll requests, Scenes, saved Bulk Actions, macros, playlists, or ambience to add them to **Favorites**. Favorites are shared across GMs. When at least one asset is favorited and Favorites is enabled, opening the tray selects Favorites by default.
 
@@ -293,3 +308,5 @@ Item names open readable previews above their parent form. Popped-out Game Maste
 Bulk Coins fields keep visible space between denominations and their increment controls. Inspiration, Token Vision, and Token Disposition place Target above their Action controls.
 
 Reward item details can be opened directly from saved Scenes, including items that have not yet been opened during the current session. Click the item image or name area on its reward card.
+
+The **Delerium Search** GM progress window’s title-bar **Close** button dismisses the window without cancelling the search or changing stored rolls and rewards. Reopen the progress record or **Open Search Results** from chat to continue. Updating search actions temporarily disables controls in the content area; title-bar Close remains available.

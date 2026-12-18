@@ -311,7 +311,7 @@ test("Delerium opens Core's character window, cancels without submission, and se
     nativeCalls++;
     assert.equal(actor, w.actor);
     assert.equal(skill, "arc");
-    assert.equal(options.dc, 10);
+    assert.equal(options.dc, 15);
     assert.equal(options.configure, true);
     assert.equal(options.create, false);
     const roll = Roll.fromData({formula:"1d20+4",total:14});
@@ -322,7 +322,7 @@ test("Delerium opens Core's character window, cancels without submission, and se
   const app = windows.findLast(app => app.constructor.PARTS.content.template.endsWith("delerium-search-player.hbs"));
   assert.equal(w.calls.at(-1).targetUserId, w.player.id);
   assert.equal(app.constructor.PARTS.content.template, "modules/morelord-core/templates/delerium-search-player.hbs");
-  assert.deepEqual((await app._prepareContext({})).skills.map(skill => skill.id), ["arc"]);
+  assert.deepEqual((await app._prepareContext({})).skills.map(skill => skill.id), ["arc", "inv", "sur"]);
   let click;
   const button = {dataset:{skill:"arc"},isConnected:true,addEventListener: (_type, fn) => { click = fn; }};
   app.element = {querySelector: () => null,querySelectorAll: selector => selector === "[data-action='roll']" ? [button] : []};
@@ -349,5 +349,5 @@ test("Delerium opens Core's character window, cancels without submission, and se
   game.users = collection([game.users.get("other"), w.gm, w.player]);
   await createRequest({kind:"delerium",zoneId:"inner",actorIds:[w.actor.id]});
   assert.equal(w.calls.at(-1).targetUserId, w.gm.id, "Disconnected characters route to the initiating GM even when another GM is first.");
-  assert.equal(windows.findLast(app => app.session).session.zone.dc, 15);
+  assert.equal(windows.findLast(app => app.session).session.zone.dc, 20);
 });

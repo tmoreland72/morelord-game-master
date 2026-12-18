@@ -14,7 +14,7 @@ test("Delerium Search no longer imports or recommends Craftworks", () => {
   assert.doesNotMatch(source, /morelord-craftworks|craftworks\(/);
   assert.doesNotMatch(triggers, /morelord-craftworks|openLuckyFinds/);
   assert.doesNotMatch(manifest, /morelord-craftworks/);
-  assert.match(manifest, /"minimum":\s*"0\.12\.0"/);
+  assert.match(manifest, /"minimum":\s*"0\.13\.0"/);
 });
 
 test("the authority GM awards through Core and keeps a blind search private", async () => {
@@ -111,7 +111,7 @@ test("the authority GM awards through Core and keeps a blind search private", as
   const session = deleriumSearch.start("outer", {id: "search", scene: canvas.scene});
   session.messageMode = "blind";
   deleriumSearch.attempt(session, {userId: "actor:aster", actorUuid: recipient.uuid, skillId: "arc", total: 25, naturalD20: 20});
-  deleriumSearch.attempt(session, {userId: "actor:bram", actorUuid: "Actor.bram", skillId: "arc", total: 10, naturalD20: 10});
+  deleriumSearch.attempt(session, {userId: "actor:bram", actorUuid: "Actor.bram", skillId: "arc", total: 15, naturalD20: 15});
   await deleriumSearch.finalize(session);
   assert.equal(session.rewards.length, 1);
   assert.equal(session.rewards[0].formula, "3d6");

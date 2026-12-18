@@ -1,3 +1,4 @@
+import {exportScene, openSceneImport} from './scene-transfer.mjs';
 import {journalLabel, referenceUuid} from './scene-journals.mjs';
 import {iconButtonHTML, actionCardHTML, itemRewardCardHTML} from '../../morelord-core/scripts/ui/action-card.js';
 import {favoriteButton, isFavorite} from './favorites.mjs';
@@ -63,7 +64,7 @@ export function mountSituations(root) {
     const section = core().ui.createCollapsibleSection({key: `game-master.situation.${row.id}`, title: row.name, description: (row.encounterMode??(row.encounterId?'saved':'none'))==='saved' ? `Encounter: ${encounterName}` : row.encounterMode==='drakkenheim' ? 'Drakkenheim Encounter' : row.encounterMode==='random' ? `Random Encounter · ${row.encounterType??'random'}` : '', compact: true, iconPosition:'start', content: [body]});
     section.dataset.mlSectionDefault = 'closed'; section.dataset.situationId = row.id;
     const actions = document.createElement('div'); actions.className = 'ml-actions';
-    actions.innerHTML = [['play','Play','fa-play'],['edit','Edit','fa-pen'],['delete','Delete','fa-trash']].map(([action,label,icon]) => iconButtonHTML({action:`situation-${action}`,id:row.id,label:`${label} ${row.name}`,icon:`fa-solid ${icon}`})).join('') + favoriteButton(`scene:${row.id}`,row.name);
+    actions.innerHTML = [['play','Play','fa-play'],['edit','Edit','fa-pen'],['export','Export','fa-file-export'],['delete','Delete','fa-trash']].map(([action,label,icon]) => iconButtonHTML({action:`situation-${action}`,id:row.id,label:`${label} ${row.name}`,icon:`fa-solid ${icon}`})).join('') + favoriteButton(`scene:${row.id}`,row.name);
     actions.addEventListener('click', event => event.preventDefault());
     section.querySelector('summary').append(actions); list.append(section);
   }
@@ -72,6 +73,7 @@ export function mountSituations(root) {
 }
 
 export async function handleSituationAction(action, id, target) {
+  if (action === 'situation-import') return openSceneImport(target);
   if (action === 'situation-new') return game.modules.get(ID).api.editSituation();
   const row = situationList().find(row => row.id === id);
   if (!row) throw Error('Scene is no longer available.');
@@ -79,6 +81,7 @@ export async function handleSituationAction(action, id, target) {
     if (target?.closest('[data-favorite-key]') && !await core().ui.confirm({renderOptions:core().ui.hostWindowOptions(target),title:'Play Scene',yesLabel:'Play Scene',noLabel:'Cancel',content:`<p>Play <strong>${e(row.name)}</strong>?</p><p>This activates its assigned scene, opens journals, replaces playing sounds with its music and ambience, and runs macros marked Start on Play.${row.autoStartCombat ? ' It also creates combat and rolls NPC initiative.' : ((row.encounterMode??(row.encounterId?'saved':'none'))!=='none') ? ' It opens the generated encounter for placement.' : ''}</p>`})) return;
     return changeSituation('play', row);
   }
+  if (action === 'situation-export') return exportScene(row);
   if (action === 'situation-edit') return game.modules.get(ID).api.editSituation(id);
   if (action === 'situation-delete') {
     if (await core().ui.confirm({renderOptions:core().ui.hostWindowOptions(target),title: 'Delete Scene', content: `<p>Delete <strong>${e(row.name)}</strong>? Assigned documents and awarded rewards remain.</p>`, danger: true})) await changeSituation('delete', row);

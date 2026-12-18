@@ -1,0 +1,7 @@
+# Scene transfer and Favorites order verification
+
+Run `node tools/verify-scene-transfer.mjs` only with Dev1 loaded and free for testing. Reload connected GM clients first so the authority has the Favorites reorder handler.
+
+The regression creates temporary saved Scene definitions with missing asset references, clicks the actual Export action and reads its downloaded JSON, checks Import Scene beside New Scene, submits invalid JSON through the native file input, imports the valid plan as a new Scene, then physically drags a Favorite card header and verifies its world setting and rendered order after switching tabs. It checks that dragging does not open Play Scene confirmation. Existing Scenes are preserved, temporary definitions are removed, and the original Favorites list is restored. No referenced maps, actors, journals, macros, media, encounters, or reward inventory are created or executed.
+
+Local verification: 238 Game Master tests passed; Core's design-system check passed for seven feature modules. Live verification passed in Dev1 on Foundry 14.371 / D&D5e 6.1.2 after the active GM reload. The native file dialog, export download, malformed JSON handling, new imported Scene, actual pointer drag on Core’s dedicated handle, saved order after reopening, and absence of accidental Play all passed with no browser errors. The first attempt exposed the overlaid primary action; Core’s opt-in drag handle fixed that interference. Website guide changes are prepared locally and remain unpublished.

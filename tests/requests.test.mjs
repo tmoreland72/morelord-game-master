@@ -57,13 +57,13 @@ test("Core routes chat requests; all results are GM-only; racing clicks resolve 
   const death=await createRequest({actorIds:[actor.id],kind:"death"});await resolve(death,gm);assert.equal(deathUpdates,0);
   assert.equal((events.get("dnd5e.rollDeathSave")??[]).length,0);
   game.modules.set("drakkenheim-monsters",{id:"drakkenheim-monsters",active:true});
-  const search=await createRequest({kind:"delerium",actorIds:[actor.id],zoneId:"outer"});assert.match(search.content,/Arcana/);assert.doesNotMatch(search.content,/Investigation|Survival/);assert.match(search.content,/data-mlgm-search-progress/);assert.doesNotMatch(search.content,/data-ml-core-roll|data-mlgm-actor|Decline search/);assert.doesNotMatch(search.content,/data-mlgm-mode|ml-roll-controls/);
+  const search=await createRequest({kind:"delerium",actorIds:[actor.id],zoneId:"outer"});assert.match(search.content,/Arcana/);assert.match(search.content,/Investigation/);assert.match(search.content,/Survival/);assert.equal(search.getFlag(ID,"request").dc,15);assert.match(search.content,/data-mlgm-search-progress/);assert.doesNotMatch(search.content,/data-ml-core-roll|data-mlgm-actor|Decline search/);assert.doesNotMatch(search.content,/data-mlgm-mode|ml-roll-controls/);
   assert.equal(search.getFlag(ID,"request").searchSession.messageMode,"blind");
   assert.equal(Object.isFrozen(search.getFlag(ID,"request").searchSkills),false);
-  assert.equal((await resolve(search,gm,"inv")).accepted,false);
+  assert.equal((await resolve(search,gm,"his")).accepted,false);
   await resolve(search,gm,"arc");
   const summary=game.messages.find(m=>m.getFlag(ID,"search")?.requestId===search.id);
-  assert.equal(summary.getFlag(ID,"search").session.successes,2);assert.equal(summary.getFlag(ID,"search").session.status,"complete");
+  assert.equal(summary.getFlag(ID,"search").session.successes,1);assert.equal(summary.getFlag(ID,"search").session.status,"complete");
   assert.equal(summary.getFlag(ID,"search").session.messageMode,"blind");
   assert.deepEqual(summary.whisper,["gm","assistant"]);
   assert.doesNotMatch(summary.content,/Average/);

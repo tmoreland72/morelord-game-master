@@ -1,6 +1,6 @@
 import {percentageSliderHTML,activateRangeControls} from '../../morelord-core/scripts/ui/range-control.js';
 import {actionCardHTML, iconizeActionButtons, iconButtonHTML} from '../../morelord-core/scripts/ui/action-card.js';
-import {TAB_LABELS, visibleTabs, favoriteButton, isFavorite, initializeFavorites, toggleFavorite, favoriteCatalog, favoritesHTML} from './favorites.mjs';
+import {TAB_LABELS, visibleTabs, favoriteButton, isFavorite, initializeFavorites, toggleFavorite, saveFavoriteOrder, favoriteCatalog, favoritesHTML} from './favorites.mjs';
 import {readBulkPreset, saveBulkPreset, runBulkPreset} from './bulk-presets.mjs';
 import {mountSituations, handleSituationAction} from './situations-panel.mjs';
 import {SituationsApp} from "./situations-app.mjs";
@@ -392,13 +392,13 @@ async function runFavoriteQuick(id) {
   const common = {blind:config.blind === true, actorIds:partyActorIds()};
   if (id === 'encounter') return createRequest({...common, kind:'encounter', die:config.die ?? state.last.die ?? 8});
   if (id === 'foraging') return createRequest({...common, kind:'foraging', terrainIndex:config.terrainIndex ?? 2});
-  if (id === 'search') return createRequest({...common, kind:'delerium', zoneId:config.zoneId ?? 'outer'});
+  if (id === 'search') return createRequest({...common, kind:'delerium', zoneId:config.zoneId ?? 'outer', nearCraterEdge:config.nearCraterEdge === true});
   if (id === 'death' || id === 'hoard') return createRequest({...common, ...config, kind:id, actorIds:[config.actorIds?.[0] ?? common.actorIds[0]].filter(Boolean), ...(id === 'hoard' ? {band:config.band ?? HOARD_BANDS[0].id} : {})});
   throw Error('This specialty is unavailable.');
 }
 function content() {
   if (tab === 'favorites') return favoritesHTML(favoriteCatalog({board:state,scenes:situationList(),macros:get('macros') ?? [],specialties:SPECIALTIES,macroFor:uuid=>fromUuidSync(uuid),soundPath,soundName:entry=>savedName(entry.type,entry.config),macroIndicators}), get('favorites') ?? []);
-  if (tab === "situations") return `<section class="ml-stack"><div class="ml-actions">${button("situation-new", "New Scene")}</div><div class="ml-stack" data-ml-game-master-situations-list></div></section>`;
+  if (tab === "situations") return `<section class="ml-stack"><div class="ml-actions">${button("situation-new", "New Scene")}${button("situation-import", "Import Scene")}</div><div class="ml-stack" data-ml-game-master-situations-list></div></section>`;
   if (tab === "rolls") return `<div class="ml-stack gm-request-rows" data-gap="4">${rollPresets()}${checkBuilder()}${specialtyGrid()}${pendingRequests()}</div>`;
   if (tab === "bulk") { const last = state?.last ?? {}; return bulkPanel({saved:bulkPresetsHTML(),actorIds: partyActorIds(), coins: last.bulkCoins, coinAction: last.bulkCoinAction, xp: last.bulkXp, xpAction: last.bulkXpAction, inspiration:last.bulkInspiration,inspirationScope:last.bulkInspirationScope,inspirationActor:last.bulkInspirationActor,characters:playerCharacters(), tokenScope: last.bulkTokenScope, sceneTokens: last.sceneTokens, busy: bulkBusy, undo: readBulkUndo(), cards: readLayout("bulk")}); }
   if (tab === "party") return partySettings();
@@ -529,6 +529,7 @@ function specialtyCard(id) {
   const actors = partyActorIds().map(actorId => game.actors.get(actorId)).filter(Boolean);
   const names = {encounter: "Encounter Check", search: "Delerium Search", foraging: "Foraging Check", death: "Death Save", hoard: "Treasure Hoard", fate: "Roll of Fate"};
   const zones = id === "search" ? searchZones() : [];
+  const craterEdge = id === "search" ? `<label class="ml-check"><input type="checkbox" name="nearCraterEdge" ${c.nearCraterEdge === true ? "checked" : ""}><span>Within ¼ mile of the Crater’s Edge</span></label>` : "";
   const fateScope = c.scope === "party" ? "party" : "tokens";
   const blind = id === "fate" ? "" : `<label class="ml-check"><input type="checkbox" name="blind" ${c.blind === true ? "checked" : ""}><span>Blind roll</span></label>`;
   if (id === "hoard") {
@@ -543,7 +544,7 @@ function specialtyCard(id) {
     : id === "foraging" ? ["Terrain", select("terrainIndex", terrainOptions.map((terrain, index) => option(String(index), terrain.label, String(c.terrainIndex ?? 2))).join(""))]
     : id === "death" ? ["Character", select("actorId", actors.map(actor => option(actor.id, actor.name, c.actorIds?.[0] ?? actors[0]?.id)).join(""))]
     : ["Who rolls", select("scope", [option("party", "Party", fateScope), option("tokens", "Selected tokens", fateScope)].join(""))];
-  return `<form class="ml-card gm-specialty-card" data-roll-card="${e(id)}"><strong class="gm-specialty-title">${e(names[id])}</strong><div class="gm-specialty-row"><label class="gm-specialty-field"><span>${e(field[0])}</span>${field[1]}</label>${blind}${requestButton("quick-request", id, names[id])}</div></form>`;
+  return `<form class="ml-card gm-specialty-card" data-roll-card="${e(id)}"><strong class="gm-specialty-title">${e(names[id])}</strong><div class="gm-specialty-row"><label class="gm-specialty-field"><span>${e(field[0])}</span>${field[1]}</label>${blind}${requestButton("quick-request", id, names[id])}</div>${craterEdge}</form>`;
 }
 function searchZones() {
   try { return core().deleriumSearch.getZones(); } catch { return []; }
@@ -564,7 +565,7 @@ function readQuick(id) {
   if (id === "foraging") return {kind: "foraging", terrainIndex: Number(data.get("terrainIndex")), blind, actorIds: partyActorIds()};
   if (id === "death") return {kind: "death", blind, actorIds: [data.get("actorId")].filter(Boolean)};
   if (id === "hoard") return {kind: "hoard", band: HOARD_BANDS.some(entry => entry.id === data.get("band")) ? data.get("band") : HOARD_BANDS[0].id, private: data.has("private"), actorIds: [data.get("actorId")].filter(Boolean)};
-  return {kind: "delerium", zoneId: data.get("zoneId"), blind, actorIds: partyActorIds()};
+  return {kind: "delerium", zoneId: data.get("zoneId"), nearCraterEdge: data.has("nearCraterEdge"), blind, actorIds: partyActorIds()};
 }
 async function sendCheck(preset) {
   await saving;
@@ -770,6 +771,7 @@ function bindTraySorting() {
   }
   try {
     bindVisibleSortables(sortable, root, tab, {
+      onFavorites: ids => { saveFavoriteOrder(ids).catch(fail); },
       onMacros: ids => { saveMacroOrder(ids).catch(fail); },
       onSettings: (group, ids) => { saveSettingsOrder(group, ids).catch(fail); }
     });

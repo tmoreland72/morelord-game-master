@@ -1,3 +1,4 @@
+import {DELERIUM_SEARCH_SKILLS} from "../../morelord-core/scripts/services/delerium-search-rules.js";
 import { finishMutation } from "./drakkenheim-mutations.mjs";
 import { deleriumSearchSummary as searchSummary } from "../../morelord-core/scripts/ui/delerium-search-summary.js";
 import { afterDiceAnimation } from "../../morelord-core/scripts/services/dice-animation.js";
@@ -7,7 +8,7 @@ import { HOARD_BANDS, addHoardCoins, commitHoardStep, emptyHoardState, grantHoar
 
 export const core = () => {
   const api = game.modules.get("morelord-core")?.active && globalThis.MorelordCore;
-  if (!api?.socket?.createChannel || !api.ui?.participation || !api.rolls?.skill) throw new Error("Morelord Game Master requires Morelord Core 0.12.0+ and its Socketlib connection.");
+  if (!api?.socket?.createChannel || !api.ui?.participation || !api.rolls?.skill) throw new Error("Morelord Game Master requires Morelord Core 0.13.0+ and its Socketlib connection.");
   return api;
 };
 function coreReady() {
@@ -19,7 +20,7 @@ const authority = message => core().users.list().find(user => user.id === messag
 export const recipient = actor => core().users.activePlayerForActor(actor) ?? activeGM();
 export const deleriumSearch = () => {
   const api = core().deleriumSearch;
-  if (typeof api?.start !== "function" || typeof api?.available !== "function") throw new Error("Morelord Game Master requires Morelord Core 0.12.0+ for Delerium Search.");
+  if (typeof api?.start !== "function" || typeof api?.available !== "function") throw new Error("Morelord Game Master requires Morelord Core 0.13.0+ for Delerium Search.");
   if (!api.available()) throw new Error("Enable a Drakkenheim content module to search for delerium.");
   return api;
 };
@@ -113,7 +114,7 @@ export function requestHTML(req) {
 }
 function searchProgressHTML(req) {
   const pending = req.actorIds.filter(id => !req.completed?.includes(id));
-  return `<section class="ml-chat-card ml-stack" data-mlgm-search-record><h3>${e(requestTitle(req))}</h3><p>Arcana · DC ${req.dc}</p><dl class="ml-data-list">${req.actorIds.map(id => `<div><dt>${e(game.actors.get(id)?.name ?? "Missing character")}</dt><dd>${pending.includes(id) ? "Waiting for search check" : "Search check submitted"}</dd></div>`).join("")}</dl><button type="button" data-mlgm-search-progress>Open Search Progress</button></section>`;
+  return `<section class="ml-chat-card ml-stack" data-mlgm-search-record><h3>${e(requestTitle(req))}</h3><p>${(req.searchSkills ?? DELERIUM_SEARCH_SKILLS).map(skill => e(skill.label)).join(" / ")} · DC ${req.dc}</p>${req.searchSession.nearCraterEdge ? "<p>Crater’s Edge: +1 automatic party success.</p>" : ""}<dl class="ml-data-list">${req.actorIds.map(id => `<div><dt>${e(game.actors.get(id)?.name ?? "Missing character")}</dt><dd>${pending.includes(id) ? "Waiting for search check" : "Search check submitted"}</dd></div>`).join("")}</dl><button type="button" data-mlgm-search-progress>Open Search Progress</button></section>`;
 }
 function legacyRequestHTML(req) {
   const controls = id => req.kind === "delerium" ? `<select data-mlgm-search-skill aria-label="Search skill for ${e(game.actors.get(id)?.name)}">${req.searchSkills.map(s => `<option value="${e(s.id)}">${e(s.label)}</option>`).join("")}</select>${rollButton(id)}<button type="button" data-mlgm-actor="${e(id)}" data-mlgm-skill="decline">Decline search</button>` : rollButton(id);
@@ -149,7 +150,7 @@ function grantedItem(result, itemData) {
 /** Core stacks compatible items and rolls a failed add back. Every treasure grant goes through it. */
 async function grantActorItem(actor, itemData) {
   const addItems = core().inventory?.addItems;
-  if (typeof addItems !== "function") throw new Error("Morelord Game Master requires Morelord Core 0.12.0+ to add items.");
+  if (typeof addItems !== "function") throw new Error("Morelord Game Master requires Morelord Core 0.13.0+ to add items.");
   return grantedItem(await addItems(actor, [itemData]), itemData);
 }
 export async function placeHoardItem(actor, itemData) {
@@ -267,7 +268,7 @@ export async function createRequest(config) {
   if (req.kind === "hoard") req.private = config.private === true;
   if (req.kind === "delerium") {
     const search = deleriumSearch();
-    req.searchSession = search.start(config.zoneId);
+    req.searchSession = search.start(config.zoneId, {nearCraterEdge: config.nearCraterEdge === true});
     req.searchSession.selectedCharacterUuids = actorIds.map(id => game.actors.get(id).uuid);
     req.searchSession.messageMode = req.blind ? "blind" : "public";
     req.searchSkills = search.getSkillOptions().map(skill => ({...skill}));
@@ -335,7 +336,7 @@ export async function prepareRequestRoll(req, actor, skillId) {
     } finally { if (preventUpdate) Hooks.off("dnd5e.rollDeathSave", preventUpdate); }
   }
   if (req.kind === "delerium" && skillId === "decline") return null;
-  if (req.kind === "delerium" && !deleriumSearch().getSkillOptions().some(skill => skill.id === skillId)) throw new Error("Choose Arcana.");
+  if (req.kind === "delerium" && !deleriumSearch().getSkillOptions().some(skill => skill.id === skillId)) throw new Error("Choose Arcana, Investigation, or Survival.");
   const roll = await rollNative(actor, req, skillId, {});
   if (!roll) throw new RollCancelled();
   return roll;
@@ -611,7 +612,7 @@ async function resolveRequest({requestId,actorId,skillId,roll:prepared,hoard}, e
   }
   if (req.kind === "hoard") return advanceHoard(message, req, actor, hoard ?? {});
   let roll, declined = false;
-  if (req.kind === "delerium" && skillId !== "decline" && !deleriumSearch().getSkillOptions().some(skill => skill.id === skillId)) return {accepted:false,reason:"Choose Arcana."};
+  if (req.kind === "delerium" && skillId !== "decline" && !deleriumSearch().getSkillOptions().some(skill => skill.id === skillId)) return {accepted:false,reason:"Choose Arcana, Investigation, or Survival."};
   const supplied = prepared && !(req.kind === "delerium" && skillId === "decline");
   if (supplied) {
     roll = await materializeRoll(prepared, req.kind);

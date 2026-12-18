@@ -119,7 +119,7 @@ export const scenesFavoritesCheck = {id:'game-master.scenes-play-favorites-and-t
     const listed=await until(()=>root.querySelector(`[data-situation-id="${row.id}"]`),'Scene list did not render.');
     assert(listed.querySelector('summary small')?.textContent.includes(encounter.name),'Collapsed Scene must show its assigned encounter.');
     const sceneActions=[...listed.querySelectorAll('summary button')];
-    assert(sceneActions.map(button=>button.dataset.action).join(',')==='situation-play,situation-edit,situation-delete,favorite-toggle','Scene icons must put Heart last.');
+    assert(sceneActions.map(button=>button.dataset.action).join(',')==='situation-play,situation-edit,situation-export,situation-delete,favorite-toggle','Scene icons must put Heart last.');
     assert(sceneActions.every(button=>button.classList.contains('ml-icon-button')&&!button.textContent.trim()&&button.getAttribute('aria-label')),'Scene actions must be accessible icon buttons.');
     await globalThis.captureScenes?.(root,'scene-list');
     root.querySelector('[data-action="tab"][data-id="settings"]').click();
